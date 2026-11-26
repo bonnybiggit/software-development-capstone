@@ -29,8 +29,8 @@ function requireText(value, field) {
 }
 
 function requireWholeNumber(value, field, min) {
-  if (!Number.isInteger(value) || value < min) {
-    throw new DomainError('VALIDATION', `${field} must be a whole number of at least ${min}`);
+  if (!Number.isSafeInteger(value) || value < min) {
+    throw new DomainError('VALIDATION', `${field} must be a safe whole number of at least ${min}`);
   }
   return value;
 }
@@ -42,13 +42,13 @@ function getTier(store, tierId) {
 }
 
 export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
-  const date = new Date(startsAt);
+  const date = new Date(requireText(startsAt, 'startsAt'));
   if (Number.isNaN(date.getTime())) {
     throw new DomainError('VALIDATION', 'startsAt must be a valid date');
   }
   const event = {
     id: newId(),
-    organizerId,
+    organizerId: requireText(organizerId, 'Organizer ID'),
     title: requireText(title, 'Title'),
     city: requireText(city, 'City'),
     venue: String(venue).trim(),
@@ -85,6 +85,7 @@ export function seatsLeft(tier) {
 
 export function bookTickets(store, tierId, userId, quantity) {
   const tier = getTier(store, tierId);
+  const attendeeId = requireText(userId, 'Attendee ID');
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_TICKETS_PER_BOOKING) {
     throw new DomainError('VALIDATION', `quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`);
   }
@@ -95,7 +96,7 @@ export function bookTickets(store, tierId, userId, quantity) {
     throw new DomainError('SOLD_OUT', message, { seatsLeft: left });
   }
 
-  tier.sold += quantity;
+  const amountCents = requireWholeNumber(tier.priceCents * quantity, 'amountCents', 0);
 
   let reference;
   do {
@@ -105,13 +106,14 @@ export function bookTickets(store, tierId, userId, quantity) {
   const booking = {
     id: newId(),
     reference,
-    userId,
+    userId: attendeeId,
     tierId,
     quantity,
-    amountCents: tier.priceCents * quantity,
+    amountCents,
     status: 'pending',
     createdAt: new Date().toISOString(),
   };
+  tier.sold += quantity;
   store.bookings.set(booking.id, booking);
   store.bookingsByReference.set(reference, booking);
   return booking;
@@ -134,6 +136,7 @@ export function cancelBooking(store, reference) {
 
 export function joinWaitlist(store, tierId, userId, quantity) {
   const tier = getTier(store, tierId);
+  const attendeeId = requireText(userId, 'Attendee ID');
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_TICKETS_PER_BOOKING) {
     throw new DomainError('VALIDATION', `quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`);
   }
@@ -141,7 +144,7 @@ export function joinWaitlist(store, tierId, userId, quantity) {
     throw new DomainError('NOT_SOLD_OUT', 'Seats are available, so book them instead');
   }
   const queue = store.waitlists.get(tierId);
-  queue.enqueue({ userId, quantity });
+  queue.enqueue({ userId: attendeeId, quantity });
   return { position: queue.size };
 }
 
