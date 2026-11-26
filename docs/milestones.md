@@ -110,7 +110,7 @@ See [Build 7](build-7.md) for the screen checks, session behavior, and demo acco
 - The website shows the refund amount before you confirm a cancel, offers "Join waitlist" on sold-out tiers, and shows offers with a countdown.
 - Your debugging exercise write-up is complete.
 
-See [Build 8](build-8.md) for the exact refund policy, provisional timing, and pending instructor handout.
+See [Build 8](build-8.md) for the refund policy, Group 38 timing decisions, and substitute debugging exercise.
 
 ## Build 9: QR check-in, CI, security, demo-ready
 
