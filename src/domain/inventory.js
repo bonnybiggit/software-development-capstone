@@ -41,9 +41,21 @@ function getTier(store, tierId) {
   return tier;
 }
 
+function getEvent(store, eventId) {
+  const event = store.events.get(eventId);
+  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  return event;
+}
+
 export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
-  const date = new Date(requireText(startsAt, 'startsAt'));
+  const input = requireText(startsAt, 'startsAt');
+  const date = new Date(input);
   if (Number.isNaN(date.getTime())) {
+    throw new DomainError('VALIDATION', 'startsAt must be a valid date');
+  }
+  // JavaScript can silently roll an impossible ISO date into the next month.
+  const isoDay = input.match(/^\d{4}-\d{2}-\d{2}(?=$|T)/)?.[0];
+  if (isoDay && new Date(isoDay).toISOString().slice(0, 10) !== isoDay) {
     throw new DomainError('VALIDATION', 'startsAt must be a valid date');
   }
   const event = {
@@ -61,8 +73,7 @@ export function createEvent(store, { title, city, venue = '', startsAt, organize
 }
 
 export function addTier(store, eventId, { name, priceCents, capacity }) {
-  const event = store.events.get(eventId);
-  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+  const event = getEvent(store, eventId);
 
   const tier = {
     id: newId(),
@@ -77,6 +88,40 @@ export function addTier(store, eventId, { name, priceCents, capacity }) {
   store.waitlists.set(tier.id, new Queue());
   event.tierIds.push(tier.id);
   return tier;
+}
+
+export function publishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  if (event.tierIds.length === 0) {
+    throw new DomainError('INVALID_STATE', 'Add at least one ticket tier before publishing');
+  }
+  event.status = 'published';
+  return event;
+}
+
+export function unpublishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  event.status = 'draft';
+  return event;
+}
+
+export function listEventSummaries(store, { publishedOnly = true } = {}) {
+  return [...store.events.values()]
+    .filter((event) => !publishedOnly || event.status === 'published')
+    .map((event) => {
+      const tiers = event.tierIds.map((tierId) => getTier(store, tierId));
+      return {
+        id: event.id,
+        title: event.title,
+        city: event.city,
+        venue: event.venue,
+        startsAt: event.startsAt,
+        status: event.status,
+        tierCount: tiers.length,
+        minPriceCents: tiers.length === 0 ? null : Math.min(...tiers.map((tier) => tier.priceCents)),
+        seatsLeft: tiers.reduce((total, tier) => total + seatsLeft(tier), 0),
+      };
+    });
 }
 
 export function seatsLeft(tier) {

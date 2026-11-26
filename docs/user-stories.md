@@ -33,6 +33,10 @@ Each Build is one sprint. The "Build" column says which build finishes the story
 
 **Stretch:** organizer sales dashboard, per-seat tickets, promo codes, waitlist notifications, partial refunds, organizer cancels the whole event.
 
+## Build 2 acceptance criteria
+
+See [Build 2 user stories and acceptance criteria](build-2.md) for S02, S03, S04, S05, S06, and the local test-running part of S16. Group 38 approved all three S04 criteria. Automatic testing on GitHub pushes is part of Build 9.
+
 ## Acceptance criteria for the stories that matter most
 
 ### S06: Book tickets
