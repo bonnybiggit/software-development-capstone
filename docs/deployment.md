@@ -1,9 +1,31 @@
-# Deployment preparation — Render
+# Render deployment configuration
 
-Use a paid Node.js web service with one persistent disk mounted at `/var/data`. Set `DB_PATH=/var/data/ticketing.db`; SQLite's database, WAL and SHM files then live on the disk. A plain service filesystem is ephemeral. See [Render persistent disks](https://render.com/docs/disks).
+Use one paid Node.js Web Service with a persistent disk. This is the planned configuration, with public deployment deferred.
 
-Use Node 22.13 or newer in the Node 22 series, set the build command to `npm test`, the start command to `npm start`, and the health check path to `/health`. The app binds to the platform-supplied `PORT`. Disable automatic deployment while the course PRs are open. See [Render web services](https://render.com/docs/web-services).
+| Setting | Value |
+| --- | --- |
+| Repository branch and root | `main`, repository root |
+| Runtime and instance | Node, one paid web service instance with a persistent disk |
+| Build command | `npm test` |
+| Start command | `npm start` |
+| Health check | `/health` |
+| Disk mount | `/var/data` |
+| Auto-deploy | Off until deployment is authorized |
 
-Set `AUTH_SECRET` and `TICKET_SECRET` to distinct random values of at least 32 bytes through the platform's environment settings. Keep them stable across restarts and keep backups of the SQLite database. Rotating the auth key signs users out. Rotating the ticket key requires attendees to reopen My Tickets for a new QR. Use the confirmed `BOOKING_HOLD_MS` and `WAITLIST_OFFER_MS` once the instructor supplies them. See [Render environment variables](https://render.com/docs/configure-environment-variables).
+Use these environment settings. Render accepts a Node version range in `NODE_VERSION`. [Render Node version settings](https://render.com/docs/node-version) · [Web service settings](https://render.com/docs/web-services)
 
-Before a public deployment, verify HTTPS, restart persistence on the mounted volume, and the organizer-to-attendee-to-staff flow with fresh accounts. The application's IP limiter uses the direct socket address. If an ingress proxy shares one address across users, confirm or configure per-client throttling at the ingress. Keep the demo seed and its shared password in local or restricted demo environments.
+| Variable | Value |
+| --- | --- |
+| `NODE_VERSION` | `>=22.13.0 <23` |
+| `PORT` | Render-provided value, normally `10000` |
+| `DB_PATH` | `/var/data/ticketing.db` |
+| `AUTH_SECRET` | Generated random secret of at least 32 bytes |
+| `TICKET_SECRET` | Independently generated random secret of at least 32 bytes |
+| `BOOKING_HOLD_MS` | `300000` |
+| `WAITLIST_OFFER_MS` | `900000` |
+
+Keep the two secrets stable across restarts. Back up the SQLite database using a SQLite-safe backup method. The database and its WAL/SHM files live under the persistent mount. Run `npm run seed` only for a restricted demo environment. [Render persistent disks](https://render.com/docs/disks) · [Environment and secrets](https://render.com/docs/configure-environment-variables)
+
+**Free-tier limits.** Free Web Services cannot attach a persistent disk. They spin down after 15 idle minutes, can take about a minute to wake, and lose local SQLite data at spin-down, restart, or redeploy. Render allocates 750 free instance hours per workspace per calendar month. A free preview is disposable with this SQLite app. [Render free-tier limits](https://render.com/docs/free)
+
+When deployment is authorized, verify HTTPS, restart persistence, and the organizer-to-attendee-to-staff flow. Confirm rate limiting at the ingress if the proxy presents a shared socket IP to the app.

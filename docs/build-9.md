@@ -14,4 +14,4 @@
 
 The available instructor checkout did not contain the referenced QR encoder. The checked-in `public/js/qr.js` is an original, package-free implementation of the subset used by these tickets. Where supported, the staff page can also use the browser's native QR photo detector. Its local fallback reads the app's downloaded PNGs.
 
-For the demo review, see [the AI log](ai-log.md#build-9). [PR #8](https://github.com/bonnybiggit/software-development-capstone/pull/8) still needs instructor confirmation of the provisional timing and the separate debugging exercise. The Build 9 PR targets `build-8` for review.
+For the demo review, see [the AI log](ai-log.md#build-9). [Build 8](build-8.md) records the student-selected timing and substitute exercise. [PR #9](https://github.com/bonnybiggit/software-development-capstone/pull/9) was retargeted to `main` after Build 8 merged.

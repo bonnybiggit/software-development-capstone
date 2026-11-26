@@ -171,7 +171,7 @@ Reuse the same `AUTH_SECRET` across restarts if you want existing sessions to re
 
 ## Build 8 reservations
 
-Use the Build 7 setup to seed and start the server. My Tickets shows refund quotes and waitlist offers. For development, the provisional hold and offer durations are five and fifteen minutes. Override them with `BOOKING_HOLD_MS` and `WAITLIST_OFFER_MS`. See [Build 8](docs/build-8.md) for the refund policy, verification steps, and pending instructor details.
+Use the Build 7 setup to seed and start the server. My Tickets shows refund quotes and waitlist offers. Group 38 chose a five-minute unpaid hold and a fifteen-minute waitlist offer. Override them with `BOOKING_HOLD_MS` and `WAITLIST_OFFER_MS`. See [Build 8](docs/build-8.md) for the refund policy and verification steps.
 
 ## Build 9 check-in
 

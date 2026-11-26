@@ -138,6 +138,7 @@ test('waitlist holds a seat for the oldest attendee, expires, then passes it FIF
   await assert.rejects(f.book('outsider'), { code: 'SOLD_OUT' });
   await assert.rejects(f.waitlist.accept('b', String(a.id)), { code: 'NOT_FOUND' });
   f.advance(offerHoldMs);
+  assert.deepEqual(await f.waitlist.list('a'), []);
   await assert.rejects(f.waitlist.accept('a', String(a.id)), { code: 'OFFER_EXPIRED' });
   assert.equal((await f.tick()).offersExpired, 1);
   assert.equal((await f.waitlist.list('b'))[0].status, 'offered');

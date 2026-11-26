@@ -1,11 +1,11 @@
 import { DomainError } from '../domain/errors.js';
-import { provisionalTiming, systemClock } from '../lib/clock.js';
+import { defaultTiming, systemClock } from '../lib/clock.js';
 import {
   assertPublishable, makeBooking, makeEvent, makeTier, seatsLeft, soldOutError, validateBookingInput,
 } from '../domain/inventory.js';
 
 export function createSqliteRepository(db, {
-  clock = systemClock, bookingHoldMs = provisionalTiming.bookingHoldMs, offerHoldMs = provisionalTiming.offerHoldMs,
+  clock = systemClock, bookingHoldMs = defaultTiming.bookingHoldMs, offerHoldMs = defaultTiming.offerHoldMs,
 } = {}) {
   // Existing pending records retain their original creation time when gaining a deadline.
   db.prepare(`
@@ -106,7 +106,9 @@ export function createSqliteRepository(db, {
     SELECT w.id, w.tier_id AS tierId, w.status, w.offer_expires_at AS offerExpiresAt,
            e.id AS eventId, e.title AS eventTitle, t.name AS tierName
     FROM waitlist w JOIN ticket_tiers t ON t.id = w.tier_id JOIN events e ON e.id = t.event_id
-    WHERE w.user_id = ? AND w.status IN ('waiting', 'offered') ORDER BY w.id
+    WHERE w.user_id = ?
+      AND (w.status = 'waiting' OR (w.status = 'offered' AND w.offer_expires_at > ?))
+    ORDER BY w.id
   `);
   const publicEvents = db.prepare(`
     SELECT e.id, e.title, e.city, e.venue, e.starts_at AS startsAt, e.status,
@@ -293,7 +295,7 @@ export function createSqliteRepository(db, {
       });
     },
     async listWaitlist(userId) {
-      return listWait.all(userId).map((entry) => ({ ...entry }));
+      return listWait.all(userId, clock.now()).map((entry) => ({ ...entry }));
     },
     async acceptWaitlist(userId, id, validate) {
       return transaction(() => {

@@ -1,4 +1,4 @@
-import { provisionalTiming } from './lib/clock.js';
+import { defaultTiming } from './lib/clock.js';
 
 const rawPort = process.env.PORT ?? '3000';
 export const port = Number(rawPort);
@@ -19,6 +19,6 @@ function duration(name, fallback) {
 }
 
 export const timing = {
-  bookingHoldMs: duration('BOOKING_HOLD_MS', provisionalTiming.bookingHoldMs),
-  offerHoldMs: duration('WAITLIST_OFFER_MS', provisionalTiming.offerHoldMs),
+  bookingHoldMs: duration('BOOKING_HOLD_MS', defaultTiming.bookingHoldMs),
+  offerHoldMs: duration('WAITLIST_OFFER_MS', defaultTiming.offerHoldMs),
 };
