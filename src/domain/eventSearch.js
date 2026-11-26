@@ -58,7 +58,7 @@ function compareValues(first, second) {
 }
 
 const comparators = new Map([
-  // Full start time is provisional pending Group 38 review.
+  // Group 38 chose full start time as the primary date sort key.
   ['date', (first, second) => Date.parse(first.startsAt) - Date.parse(second.startsAt)],
   ['price', (first, second) => compareValues(first.minPriceCents ?? Infinity, second.minPriceCents ?? Infinity)],
   ['availability', (first, second) => second.seatsLeft - first.seatsLeft],

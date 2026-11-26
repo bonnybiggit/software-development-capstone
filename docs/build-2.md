@@ -21,13 +21,13 @@ As an organizer, I want to add ticket tiers with a price and capacity so I can s
 
 As an organizer, I want to publish and unpublish an event so I can control when it goes public.
 
-**Draft for Group 38 review.** The instructor asks the group to write three criteria in pairs. These are the proposed criteria, pending group confirmation.
+Group 38 approved all three criteria below.
 
 1. **Given** a draft event with at least one ticket tier, **when** the organizer publishes it, **then** it appears in the published event list.
 2. **Given** a draft event with zero ticket tiers, **when** the organizer tries to publish it, **then** the operation throws `INVALID_STATE` and the event stays a draft.
 3. **Given** a published event, **when** the organizer unpublishes it, **then** it returns to draft status and disappears from public search.
 
-The instructor's coding prompt names a publish operation and a public listing operation. The third draft criterion comes from the story's explicit request to unpublish. The group should confirm how to expose that action during review.
+The instructor's coding prompt names a publish operation and a public listing operation. The third criterion comes from the story's explicit request to unpublish and is covered by the `unpublishEvent` domain function.
 
 ## S05 — Search, filter, and sort published events
 
@@ -38,7 +38,7 @@ As an attendee, I want to search, filter, and sort published events so I can fin
 - The **user story** says the earlier event goes first and also says events on the same day stay in title order. These rules can disagree when an event with a later start time has an alphabetically earlier title.
 - The **coding prompt** specifies earliest first with ties broken by title, then ID. It does not say whether sharing a calendar day counts as a tie.
 
-**Proposed interpretation for this build:** Compare the full ISO start time first. Break ties by title, then ID, only when the start times match. For example, a 9 a.m. event called Zeta comes before a 5 p.m. event called Alpha on the same day. If both start at 9 a.m., Alpha comes first. The date criterion below uses this interpretation for group review.
+Group 38 approved comparing the full ISO start time first. Break ties by title, then ID, only when the start times match. For example, a 9 a.m. event called Zeta comes before a 5 p.m. event called Alpha on the same day. If both start at 9 a.m., Alpha comes first.
 
 Date-only filters use UTC day boundaries. To filter to a specific time, supply an ISO timestamp with `Z` or an explicit offset such as `+01:00`.
 
