@@ -148,6 +148,10 @@ From the project root, run `npm.cmd start` in PowerShell and open [http://localh
 
 Run `npm.cmd start` and follow the [PowerShell curl examples](docs/api-examples.md) to create, publish, search, book, pay, and cancel. See the [Build 4 acceptance criteria](docs/build-4.md) and run `npm.cmd test` to verify the API and earlier builds.
 
+## Build 5 database
+
+The server persists API data in `data/ticketing.db`. Keep the same `DB_PATH` setting across restarts to reuse a custom database. Run `npm.cmd run seed` for sample data, `npm.cmd start` to serve it, and `npm.cmd run oversell` for the isolated last-seat demo. See [Build 5](docs/build-5.md) for the schema and verification details.
+
 ## Project layout
 
 ```

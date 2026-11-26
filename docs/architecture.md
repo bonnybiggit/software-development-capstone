@@ -21,6 +21,8 @@ In Build 3, the HTTP layer handles `/health`, reads files from `public/`, and re
 
 ## Data model
 
+Build 5 wires the server to a SQLite repository through the same service interface. The repository holds parameterized statements and transactions. The services continue to apply ownership and booking-transition rules. See [the Build 5 criteria and schema notes](build-5.md) for capacity and persistence behavior.
+
 ```mermaid
 erDiagram
     USER ||--o{ EVENT : organizes
