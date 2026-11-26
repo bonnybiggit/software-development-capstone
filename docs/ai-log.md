@@ -30,3 +30,10 @@ Run the comparison with `npm run benchmark` and `npm run benchmark -- 200000`.
 | Finish the remaining criteria, wire up `npm test`, verify the suite and demo, and open a pull request. | Added five inventory tests, extended public-search coverage, and configured `npm test` to run `node --test`. | Codex found that event creation could roll February 30 into March. Added a calendar check and a regression assertion. `npm test` passed 29 tests with zero failures. `npm run demo` passed the capacity, reference lookup, cancellation, and waitlist checks. |
 
 The requester reported personally running `npm test` in PowerShell and seeing 29 passes and zero failures. They then confirmed that Group 38 approved all three S04 publishing criteria and the full start-time sort rule, with ties broken by title and then ID. Codex recorded those decisions in the Build 2 documentation before merging PR #2.
+
+## Build 3
+
+- **What was asked:** Complete the instructor's Build 3 scope from merged Build 2, verify the tests and browser startup, and submit the branch for merging.
+- **What Codex produced:** Three architecture diagrams, documented acceptance criteria, a booking-transition table, a method-and-path router, and a Node HTTP skeleton with health, static files, and consistent JSON errors.
+- **Review and corrections:** Codex checked the transition matrix against the instructor's five permitted moves. During implementation, Codex adjusted the JSON body reader so the error path can finish a response when the input exceeds its limit and so an empty body declared as JSON is treated as malformed. Static file serving checks that the resolved file remains in `public/`, including after resolving links. The instructor specifies the port and default; invalid values are rejected at startup. No group review activity was supplied for this build.
+- **Verified:** `npm test` passed all 61 tests, including the 29 Build 2 tests. `npm run demo` passed. Local startup served `/` and `/health` on port 3000, and `PORT=3001` served `/health` on port 3001. Headless Edge rendered the static page.

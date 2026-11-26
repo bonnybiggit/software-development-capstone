@@ -140,6 +140,10 @@ Follow the "Done when" list for Build 1 in [docs/milestones.md](docs/milestones.
 - Money is stored as whole numbers of the smallest unit (kobo or cents), never as decimals.
 - You are responsible for every line of your project, including the lines the AI wrote.
 
+## Build 3 server
+
+From the project root, run `npm.cmd start` in PowerShell and open [http://localhost:3000/](http://localhost:3000/). See [Build 3](docs/build-3.md) for the acceptance criteria and [architecture](docs/architecture.md) for the diagrams.
+
 ## Project layout
 
 ```
