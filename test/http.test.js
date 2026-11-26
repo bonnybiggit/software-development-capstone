@@ -31,7 +31,7 @@ test('GET / serves the static HTML and HEAD sends no body', async () => {
   const page = await fetch(`${url}/`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /^text\/html/);
-  assert.match(await page.text(), /Build 3 server is running/);
+  assert.match(await page.text(), /Upcoming events/);
 
   const head = await fetch(`${url}/`, { method: 'HEAD' });
   assert.equal(head.status, 200);
