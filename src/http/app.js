@@ -6,16 +6,20 @@ import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { openDatabase } from '../db/connection.js';
 import { systemClock } from '../lib/clock.js';
+import { createRateLimiter } from '../lib/rateLimit.js';
 import * as mockGateway from '../lib/mockPaymentGateway.js';
 import { createAuthRepository } from '../repositories/auth.js';
 import { createSqliteRepository } from '../repositories/sqlite.js';
 import { addAuthRoutes } from '../routes/auth.js';
+import { addCheckinRoutes } from '../routes/checkin.js';
 import { createAuthService } from '../services/authService.js';
 import { createBookingService } from '../services/bookingService.js';
+import { createCheckinService } from '../services/checkinService.js';
 import { createEventService } from '../services/eventService.js';
 import { createWaitlistService } from '../services/waitlistService.js';
 import { createRouter } from './router.js';
 import { addApiRoutes } from './routes.js';
+import { setSecurityHeaders } from './securityHeaders.js';
 
 const domainStatuses = new Map([
   ['VALIDATION', 400],
@@ -34,6 +38,8 @@ const domainStatuses = new Map([
   ['ALREADY_ON_WAITLIST', 409],
   ['OFFER_EXPIRED', 409],
   ['REFUND_CHANGED', 409],
+  ['INVALID', 400],
+  ['ALREADY_CHECKED_IN', 409],
 ]);
 
 const publicDirectory = fileURLToPath(new URL('../../public/', import.meta.url));
@@ -87,7 +93,7 @@ async function serveStatic(method, pathname, response) {
   }
 }
 
-export function createApp({ repository, gateway = mockGateway, auth, clock = systemClock } = {}) {
+export function createApp({ repository, gateway = mockGateway, auth, clock = systemClock, ticketCodec } = {}) {
   const temporaryDb = auth && repository ? undefined : openDatabase(':memory:');
   auth ??= createAuthService(createAuthRepository(temporaryDb), { secret: randomBytes(32).toString('hex') });
   repository ??= createSqliteRepository(temporaryDb, { clock });
@@ -96,24 +102,41 @@ export function createApp({ repository, gateway = mockGateway, auth, clock = sys
   addAuthRoutes(router, auth);
   addApiRoutes(router, createEventService(repository), createBookingService(repository, gateway, clock),
     createWaitlistService(repository), auth);
+  if (ticketCodec) addCheckinRoutes(router, auth, createCheckinService(repository, ticketCodec, clock));
+  const limitLogin = createRateLimiter({ limit: 20, now: clock.now });
+  const limitCheckin = createRateLimiter({ limit: 120, now: clock.now });
 
   const server = createServer(async (request, response) => {
+    setSecurityHeaders(response);
     try {
       const { pathname, searchParams } = new URL(request.url, 'http://localhost');
       const route = router.match(request.method, pathname);
+      if (request.method === 'POST' && route) {
+        // Classify the same decoded path as the router, including percent-encoded characters.
+        const path = decodeURIComponent(pathname);
+        const limit = path === '/api/checkin' ? limitCheckin
+          : path === '/api/auth/login' || path === '/api/auth/signup' ? limitLogin : undefined;
+        const retry = limit?.(request.socket.remoteAddress ?? 'unknown');
+        if (retry) {
+          response.setHeader('Retry-After', retry);
+          return sendError(response, 429, 'RATE_LIMITED', 'Too many attempts. Try again later');
+        }
+      }
       const isApi = pathname === '/api' || pathname.startsWith('/api/');
       let body = {};
       if (isApi && request.headers['content-type']?.split(';')[0].trim().toLowerCase() === 'application/json') {
-        let text = '';
-        for await (const chunk of request.setEncoding('utf8').iterator({ destroyOnReturn: false })) {
-          text += chunk;
-          if (text.length > 64 * 1024) {
+        const chunks = [];
+        let bytes = 0;
+        for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+          bytes += chunk.length;
+          if (bytes > 64 * 1024) {
             response.setHeader('Connection', 'close');
             return sendError(response, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
           }
+          chunks.push(chunk);
         }
         try {
-          body = JSON.parse(text);
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         } catch {
           return sendError(response, 400, 'BAD_JSON', 'Request body must be valid JSON');
         }
@@ -134,6 +157,10 @@ export function createApp({ repository, gateway = mockGateway, auth, clock = sys
       sendError(response, 404, 'NOT_FOUND', 'Resource not found');
     } catch (error) {
       const status = error instanceof DomainError && domainStatuses.get(error.code);
+      if (error instanceof DomainError && error.code === 'ALREADY_CHECKED_IN') {
+        return sendJson(response, 409, { error: { code: error.code, message: error.message,
+          checkedInAt: error.details.checkedInAt } });
+      }
       if (status) return sendError(response, status, error.code, error.message);
       if (error instanceof URIError || error.code === 'ERR_INVALID_URL') {
         return sendError(response, 400, 'BAD_REQUEST', 'Invalid request URL');

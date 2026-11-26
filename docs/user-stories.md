@@ -47,6 +47,8 @@ The [Build 7 criteria](build-7.md) cover S01, S13, the organizer screens, and th
 
 The [Build 8 criteria](build-8.md) cover S09–S12, including exact refund boundaries, unpaid expiry, and FIFO offers.
 
+The [Build 9 criteria](build-9.md) cover S14–S16, including assigned-event check-in, duplicate rejection, and CI.
+
 ### S06: Book tickets
 
 - **Given** a published event with 3 seats left in General

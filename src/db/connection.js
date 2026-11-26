@@ -22,6 +22,7 @@ export function openDatabase(filename = process.env.DB_PATH ?? defaultDatabase) 
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users (email)');
     const bookingColumns = new Set(db.prepare('PRAGMA table_info(bookings)').all().map(({ name }) => name));
     if (!bookingColumns.has('expires_at')) db.exec('ALTER TABLE bookings ADD COLUMN expires_at INTEGER');
+    if (!bookingColumns.has('checked_in_at')) db.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
     if (!bookingColumns.has('cancellation_reason')) {
       db.exec("ALTER TABLE bookings ADD COLUMN cancellation_reason TEXT CHECK (cancellation_reason IN ('expired', 'attendee'))");
     }

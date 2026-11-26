@@ -123,3 +123,5 @@ See [Build 8](build-8.md) for the exact refund policy, provisional timing, and p
 - `npm test` passes, including forged-code, duplicate-scan and simultaneous-scan tests.
 - A push to GitHub runs the tests automatically and they pass.
 - You have one "the AI got this wrong" story ready for the demo.
+
+See [Build 9](build-9.md) for the check-in demo and [deployment preparation](deployment.md).

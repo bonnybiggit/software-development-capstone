@@ -12,7 +12,9 @@ export function createApi({ fetcher = fetch, token = () => currentSession()?.tok
     const data = await response.json();
     if (!response.ok) {
       if (data.error?.code === 'UNAUTHENTICATED' && bearer) onExpired();
-      throw Object.assign(new Error(data.error?.message ?? 'Request failed'), { code: data.error?.code });
+      throw Object.assign(new Error(data.error?.message ?? 'Request failed'), {
+        code: data.error?.code, checkedInAt: data.error?.checkedInAt,
+      });
     }
     return data;
   }
@@ -36,6 +38,10 @@ export function createApi({ fetcher = fetch, token = () => currentSession()?.tok
     refundQuote: (reference) => secured(`/bookings/${id(reference)}/refund-quote`),
     cancelBooking: (reference, body) => secured(`/bookings/${id(reference)}/cancel`, 'POST', body),
     listBookings: () => secured('/bookings'),
+    ticket: (reference) => secured(`/bookings/${id(reference)}/ticket`),
+    assignStaff: (eventId, email) => secured(`/events/${id(eventId)}/staff`, 'POST', { email }),
+    staffEvents: () => secured('/staff/events'),
+    checkIn: (body) => secured('/checkin', 'POST', body),
     joinWaitlist: (tierId) => secured('/waitlist', 'POST', { tierId }),
     listWaitlist: () => secured('/waitlist'),
     acceptWaitlist: (offerId) => secured(`/waitlist/${id(offerId)}/accept`, 'POST'),

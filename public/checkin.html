@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff check-in | Group 38 Event Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/pages/checkin.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="shell header-row">
+    <a class="brand" href="/" aria-label="Group 38 Event Ticketing home"><span class="brand-mark" aria-hidden="true">38</span> Group 38<span class="brand-divider" aria-hidden="true"></span><span class="brand-label">Event Ticketing</span></a>
+    <nav aria-label="Main navigation"><a class="nav-link" href="/#events">Explore events</a></nav>
+    <div class="account-nav" aria-label="Account"></div>
+  </div></header>
+  <main id="main" class="shell account-page">
+    <h1>Staff check-in</h1>
+    <p id="status" role="status">Loading assigned events…</p>
+    <form id="checkin" class="panel account-form scan-form" method="post" hidden>
+      <label>Assigned event<select name="eventId" required></select></label>
+      <label>Signed ticket code<textarea name="token" rows="3" maxlength="300" required spellcheck="false"></textarea></label>
+      <label id="image-label" hidden>Scan a ticket image<input name="image" type="file" accept="image/*"></label>
+      <button type="submit" class="button">Validate ticket</button>
+    </form>
+    <p id="result" class="confirmation" role="status" hidden></p>
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+  <footer class="site-footer"><div class="shell">Group 38 Event Ticketing <span>Course capstone · Mock payments</span></div></footer>
+</body>
+</html>

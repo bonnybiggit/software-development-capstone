@@ -139,6 +139,9 @@ legend { padding: 0; margin-bottom: .65rem; }
 .tier-summary { margin: 0; padding-left: 1.25rem; }
 .tier-waitlist { display: inline-block; margin: .3rem 0 .1rem .55rem; }
 .refund-confirmation { display: grid; gap: .5rem; border: 1px solid var(--line); border-radius: .55rem; padding: .7rem; }
+.ticket-qr { display: block; width: min(100%, 245px); height: auto; margin: .5rem 0; image-rendering: pixelated; }
+.scan-form { max-width: 42rem; margin-top: .75rem; }
+textarea { width: 100%; min-width: 0; padding: .55rem; border: 1px solid #cfc1c4; border-radius: .55rem; font: inherit; resize: vertical; }
 .account-card details > form { margin-top: .55rem; }
 
 @media (max-width: 56rem) {

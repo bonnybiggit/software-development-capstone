@@ -43,3 +43,5 @@ Sign up with `POST /api/auth/signup` and a JSON body with `email`, `password`, a
 Search accepts `q`, `city`, `from`, `to`, `maxPriceCents`, `onlyAvailable` (`true` or `false`), and `sort` (`date`, `price`, or `availability`). Omitting `sort` uses earliest start time. Price fields are integers in the smallest currency unit.
 
 Build 8 adds `GET /api/bookings/:reference/refund-quote` for an attendee's current refund amount. Send that amount as `expectedRefundCents` when confirming cancellation to reject a quote that has changed. Use `POST /api/waitlist` with `{"tierId":"…"}` to join, `GET /api/waitlist` to view your entries, and `POST /api/waitlist/:id/accept` while an offer is active. The JSON timestamps `expiresAt` and `offerExpiresAt` are Unix milliseconds.
+
+Build 9 adds `GET /api/bookings/:reference/ticket` for the owner's signed ticket, `POST /api/events/:id/staff` with `{"email":"…"}` for organizers, `GET /api/staff/events` for assigned staff, and `POST /api/checkin` with `{"eventId":"…","token":"…"}`. On duplicate use, the error includes the original `checkedInAt`.
