@@ -152,6 +152,10 @@ Run `npm.cmd start` and follow the [PowerShell curl examples](docs/api-examples.
 
 The server persists API data in `data/ticketing.db`. Keep the same `DB_PATH` setting across restarts to reuse a custom database. Run `npm.cmd run seed` for sample data, `npm.cmd start` to serve it, and `npm.cmd run oversell` for the isolated last-seat demo. See [Build 5](docs/build-5.md) for the schema and verification details.
 
+## Build 6 website
+
+Run `npm.cmd start` from PowerShell and open [http://localhost:3000/](http://localhost:3000/). Browse demo events, choose tickets, and try mock checkout. See the [Build 6 acceptance criteria](docs/build-6.md).
+
 ## Project layout
 
 ```

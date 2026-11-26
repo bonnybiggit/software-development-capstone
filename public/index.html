@@ -4,12 +4,57 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Group 38 Event Ticketing</title>
+  <meta name="description" content="Discover demo events in Lagos and across Nigeria.">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/pages/home.js"></script>
 </head>
 <body>
-  <main>
-    <h1>Group 38 Event Ticketing</h1>
-    <p>Build 3 server is running.</p>
-    <p><a href="/health">Check server health</a></p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="/" aria-label="Group 38 Event Ticketing home"><span class="brand-mark" aria-hidden="true">38</span> Group 38<span class="brand-divider" aria-hidden="true"></span><span class="brand-label">Event Ticketing</span></a>
+      <nav aria-label="Main navigation"><a class="nav-link" href="#events">Explore events</a></nav>
+      <span class="demo-label">Demo mode</span>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <p class="eyebrow"><span class="accent-dot" aria-hidden="true"></span> LAGOS, NIGERIA</p>
+        <h1 id="hero-title">Lagos, live.</h1>
+        <p>Find your next live show, food market, or meetup in Lagos and beyond.</p>
+        <a class="button button-light" href="#events">Explore events</a>
+      </div>
+      <div class="hero-image">
+        <img src="/images/rooftop.jpg" alt="" width="512" height="512" fetchpriority="high">
+        <a class="featured-link" href="/event.html?id=lagos-rooftop">Featured <span>Lagos Rooftop Sessions</span></a>
+      </div>
+    </section>
+    <section id="events" class="events-section" aria-labelledby="events-title">
+      <div class="section-heading"><h2 id="events-title">Upcoming events</h2><p id="event-count" role="status"></p></div>
+      <form id="filters" class="filters">
+        <div class="filter-row">
+          <label>Search events<input name="q" type="search" placeholder="Title or venue"></label>
+          <label>City<select name="city"><option value="">All cities</option></select></label>
+          <label>Maximum price (₦)<input name="maxPrice" type="number" min="0" step="0.01" placeholder="Any price"></label>
+          <label>Sort by<select name="sort"><option value="date">Soonest first</option><option value="price">Lowest price</option><option value="availability">Most tickets available</option></select></label>
+        </div>
+        <div class="filter-footer">
+          <details>
+            <summary>More filters</summary>
+            <div class="more-filters">
+              <label>From date<input type="date" name="from"></label>
+              <label>To date<input type="date" name="to"></label>
+              <label class="checkbox-label"><input type="checkbox" name="onlyAvailable"> Tickets available</label>
+            </div>
+          </details>
+          <button type="reset" class="text-button">Reset filters</button>
+        </div>
+        <p id="filter-error" class="error" role="alert" hidden></p>
+      </form>
+      <div id="event-list" class="event-grid"></div>
+    </section>
   </main>
+  <footer class="site-footer"><div class="shell">Group 38 Event Ticketing <span>Course capstone demo · Mock events and payments</span></div></footer>
 </body>
 </html>

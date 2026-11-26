@@ -41,6 +41,8 @@ See [Build 2 user stories and acceptance criteria](build-2.md) for S02, S03, S04
 
 The [Build 4 API criteria](build-4.md) cover S02 through S07 and pending-booking cancellation.
 
+The [Build 6 screen criteria](build-6.md) cover the S05, S06, and S07 mock-data flows.
+
 ### S06: Book tickets
 
 - **Given** a published event with 3 seats left in General

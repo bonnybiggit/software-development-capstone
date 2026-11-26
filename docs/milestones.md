@@ -84,6 +84,8 @@ See [Build 5](build-5.md) for the S08 acceptance criteria and verification comma
 - A sold-out tier is clearly marked and cannot be booked.
 - A declined card shows an error and lets you try again.
 
+See [Build 6](build-6.md) for the screen criteria and browser walkthrough.
+
 ## Build 7: Login, roles and a connected app
 
 **You deliver:** signup and login with safely stored passwords and signed tokens, three roles, checks that people only see their own data, and the website talking to the real API. New pages: login, my tickets, organizer dashboard.
