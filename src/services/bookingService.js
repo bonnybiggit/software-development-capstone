@@ -1,5 +1,7 @@
 import { assertTransition } from '../domain/bookingStateMachine.js';
 import { DomainError } from '../domain/errors.js';
+import { systemClock } from '../lib/clock.js';
+import { cancellationTerms, requireBookingOwner } from './seatService.js';
 
 function requireAttendee(booking, userId) {
   if (booking.userId !== userId) {
@@ -7,15 +9,21 @@ function requireAttendee(booking, userId) {
   }
 }
 
-export function createBookingService(repository, gateway) {
+export function createBookingService(repository, gateway, clock = systemClock) {
   return {
     list(userId) {
       return repository.listBookings(userId);
     },
     async read(userId, reference) {
       const booking = await repository.getBooking(reference);
-      if (booking.userId !== userId) throw new DomainError('NOT_FOUND', 'Booking not found');
+      requireBookingOwner(booking, userId);
       return booking;
+    },
+    async quoteCancellation(userId, reference) {
+      const booking = await repository.getBooking(reference);
+      requireBookingOwner(booking, userId);
+      const event = await repository.getBookingEvent(booking);
+      return { reference, ...cancellationTerms(booking, event, clock.now()) };
     },
     book(userId, { tierId, quantity }) {
       if (typeof tierId !== 'string' || !tierId.trim()) {
@@ -33,6 +41,10 @@ export function createBookingService(repository, gateway) {
       }
       function validate(booking) {
         requireAttendee(booking, userId);
+        if (booking.cancellationReason === 'expired'
+            || (booking.status === 'pending' && booking.expiresAt != null && booking.expiresAt <= clock.now())) {
+          throw new DomainError('BOOKING_EXPIRED', 'The unpaid booking has expired');
+        }
         assertTransition(booking.status, 'paid');
       }
 
@@ -45,14 +57,18 @@ export function createBookingService(repository, gateway) {
       if (!result.approved) throw new DomainError('PAYMENT_DECLINED', 'Mock payment declined');
       return result.booking;
     },
-    cancel(userId, reference) {
-      return repository.cancel(reference, (booking) => {
-        if (booking.userId !== userId) throw new DomainError('NOT_FOUND', 'Booking not found');
-        if (booking.status === 'paid') {
-          throw new DomainError('INVALID_TRANSITION', 'Only pending bookings can be cancelled through this API');
+    cancel(userId, reference, { expectedRefundCents } = {}) {
+      if (expectedRefundCents !== undefined && (!Number.isSafeInteger(expectedRefundCents) || expectedRefundCents < 0)) {
+        throw new DomainError('VALIDATION', 'expectedRefundCents must be a nonnegative whole number');
+      }
+      return repository.cancel(reference, (booking, event, now) => {
+        requireBookingOwner(booking, userId);
+        const terms = cancellationTerms(booking, event, now);
+        if (expectedRefundCents !== undefined && terms.refundCents !== expectedRefundCents) {
+          throw new DomainError('REFUND_CHANGED', 'The refund amount changed. Review the latest quote before cancelling');
         }
-        assertTransition(booking.status, 'cancelled');
-      });
+        return terms;
+      }, gateway.refund);
     },
   };
 }

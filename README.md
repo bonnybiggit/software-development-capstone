@@ -168,6 +168,10 @@ npm.cmd start
 
 Reuse the same `AUTH_SECRET` across restarts if you want existing sessions to remain valid. Open [the homepage](http://localhost:3000/) or [Sign in](http://localhost:3000/login.html). See [Build 7](docs/build-7.md) for demo accounts and role permissions. Press **Ctrl+C** to stop the server.
 
+## Build 8 reservations
+
+Use the Build 7 setup to seed and start the server. My Tickets shows refund quotes and waitlist offers. For development, the provisional hold and offer durations are five and fifteen minutes. Override them with `BOOKING_HOLD_MS` and `WAITLIST_OFFER_MS`. See [Build 8](docs/build-8.md) for the refund policy, verification steps, and pending instructor details.
+
 ## Project layout
 
 ```

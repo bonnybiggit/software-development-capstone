@@ -5,13 +5,15 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
 import { openDatabase } from '../db/connection.js';
+import { systemClock } from '../lib/clock.js';
 import * as mockGateway from '../lib/mockPaymentGateway.js';
 import { createAuthRepository } from '../repositories/auth.js';
-import { createMemoryRepository } from '../repositories/memory.js';
+import { createSqliteRepository } from '../repositories/sqlite.js';
 import { addAuthRoutes } from '../routes/auth.js';
 import { createAuthService } from '../services/authService.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
+import { createWaitlistService } from '../services/waitlistService.js';
 import { createRouter } from './router.js';
 import { addApiRoutes } from './routes.js';
 
@@ -26,6 +28,12 @@ const domainStatuses = new Map([
   ['INVALID_TRANSITION', 409],
   ['EMAIL_TAKEN', 409],
   ['SOLD_OUT', 409],
+  ['EVENT_STARTED', 409],
+  ['BOOKING_EXPIRED', 409],
+  ['NOT_SOLD_OUT', 409],
+  ['ALREADY_ON_WAITLIST', 409],
+  ['OFFER_EXPIRED', 409],
+  ['REFUND_CHANGED', 409],
 ]);
 
 const publicDirectory = fileURLToPath(new URL('../../public/', import.meta.url));
@@ -79,13 +87,15 @@ async function serveStatic(method, pathname, response) {
   }
 }
 
-export function createApp({ repository = createMemoryRepository(), gateway = mockGateway, auth } = {}) {
-  const temporaryAuthDb = auth ? undefined : openDatabase(':memory:');
-  auth ??= createAuthService(createAuthRepository(temporaryAuthDb), { secret: randomBytes(32).toString('hex') });
+export function createApp({ repository, gateway = mockGateway, auth, clock = systemClock } = {}) {
+  const temporaryDb = auth && repository ? undefined : openDatabase(':memory:');
+  auth ??= createAuthService(createAuthRepository(temporaryDb), { secret: randomBytes(32).toString('hex') });
+  repository ??= createSqliteRepository(temporaryDb, { clock });
   const router = createRouter();
   router.add('GET', '/health', () => ({ status: 200, data: { status: 'ok' } }));
   addAuthRoutes(router, auth);
-  addApiRoutes(router, createEventService(repository), createBookingService(repository, gateway), auth);
+  addApiRoutes(router, createEventService(repository), createBookingService(repository, gateway, clock),
+    createWaitlistService(repository), auth);
 
   const server = createServer(async (request, response) => {
     try {
@@ -131,6 +141,6 @@ export function createApp({ repository = createMemoryRepository(), gateway = moc
       sendError(response, 500, 'INTERNAL_ERROR', 'Internal server error');
     }
   });
-  if (temporaryAuthDb) server.once('close', () => temporaryAuthDb.close());
+  if (temporaryDb) server.once('close', () => temporaryDb.close());
   return server;
 }

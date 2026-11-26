@@ -3,3 +3,8 @@ export async function charge({ decline, confirm }) {
   const booking = await confirm();
   return { approved: true, booking };
 }
+
+// A synchronous simulation. The booking row records the refund in the surrounding transaction.
+export function refund({ reference, amountCents }) {
+  return { reference, amountCents };
+}

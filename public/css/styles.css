@@ -137,6 +137,8 @@ legend { padding: 0; margin-bottom: .65rem; }
 .account-section-title { margin-top: 1.25rem; }
 .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
 .tier-summary { margin: 0; padding-left: 1.25rem; }
+.tier-waitlist { display: inline-block; margin: .3rem 0 .1rem .55rem; }
+.refund-confirmation { display: grid; gap: .5rem; border: 1px solid var(--line); border-radius: .55rem; padding: .7rem; }
 .account-card details > form { margin-top: .55rem; }
 
 @media (max-width: 56rem) {

@@ -18,6 +18,11 @@ export function formatMoney(cents) {
   return naira.format(cents / 100);
 }
 
+export function formatCountdown(expiresAt, now = Date.now()) {
+  const seconds = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 export function formatEventDate(value) {
   return `${eventDate.format(new Date(value))} WAT`;
 }

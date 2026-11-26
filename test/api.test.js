@@ -6,7 +6,9 @@ import * as mockGateway from '../src/lib/mockPaymentGateway.js';
 
 let approvedCharges = 0;
 const server = createApp({
+  clock: { now: () => Date.parse('2026-11-26T12:00:00Z') },
   gateway: {
+    refund: mockGateway.refund,
     async charge(input) {
       const result = await mockGateway.charge(input);
       if (result.approved) approvedCharges += 1;
@@ -175,7 +177,10 @@ test('handles declines and prevents non-owner, duplicate and concurrent charges'
   assert.equal(success.data.reference, booking.reference);
   expectError(results.find(({ status }) => status !== 200), 409, 'INVALID_TRANSITION');
   expectError(await post(path + '/pay', 'ada'), 409, 'INVALID_TRANSITION');
-  expectError(await post(path + '/cancel', 'ada'), 409, 'INVALID_TRANSITION');
+  const refunded = await post(path + '/cancel', 'ada');
+  assert.equal(refunded.status, 200);
+  assert.equal(refunded.data.status, 'refunded');
+  assert.equal(refunded.data.refundCents, booking.amountCents);
   assert.equal(approvedCharges, initialCharges + 1);
 });
 

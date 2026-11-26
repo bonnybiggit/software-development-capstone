@@ -52,7 +52,7 @@
           <p id="order-item" class="muted">Choose a ticket tier to see your total.</p>
           <div class="total"><span>Total</span><strong id="order-total">—</strong></div>
           <form id="payment" hidden>
-            <p class="hold">Tickets reserved. Pay now or manage this booking in My Tickets.</p>
+            <p class="hold">Tickets reserved for <span id="booking-countdown" role="timer"></span>. Manage this booking in <a href="/tickets.html">My Tickets</a>.</p>
             <p class="muted">Mock card payment. No real payment information is collected.</p>
             <label>Demo card<select id="outcome"><option value="approve">Approve payment</option><option value="decline">Decline payment</option></select></label>
             <button id="pay" class="button" type="submit">Pay with demo card</button>

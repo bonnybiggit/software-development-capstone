@@ -147,7 +147,7 @@ export function validateBookingInput(userId, quantity) {
   return attendeeId;
 }
 
-export function makeBooking(tier, attendeeId, quantity, referenceExists) {
+export function makeBooking(tier, attendeeId, quantity, referenceExists, now = Date.now()) {
   const amountCents = requireWholeNumber(tier.priceCents * quantity, 'amountCents', 0);
 
   let reference;
@@ -163,7 +163,7 @@ export function makeBooking(tier, attendeeId, quantity, referenceExists) {
     quantity,
     amountCents,
     status: 'pending',
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(now).toISOString(),
   };
 }
 

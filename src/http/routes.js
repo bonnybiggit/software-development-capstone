@@ -20,7 +20,7 @@ function searchOptions(query) {
   };
 }
 
-export function addApiRoutes(router, events, bookings, auth) {
+export function addApiRoutes(router, events, bookings, waitlist, auth) {
   const organizer = (request) => requireRole(request, auth, 'organizer').id;
   const attendee = (request) => requireRole(request, auth, 'attendee').id;
   function add(method, path, status, handler) {
@@ -47,6 +47,12 @@ export function addApiRoutes(router, events, bookings, auth) {
   add('POST', '/api/bookings', 201, ({ request, body }) => bookings.book(attendee(request), body));
   add('POST', '/api/bookings/:reference/pay', 200,
     ({ request, params, body }) => bookings.pay(attendee(request), params.reference, body));
+  add('GET', '/api/bookings/:reference/refund-quote', 200,
+    ({ request, params }) => bookings.quoteCancellation(attendee(request), params.reference));
   add('POST', '/api/bookings/:reference/cancel', 200,
-    ({ request, params }) => bookings.cancel(attendee(request), params.reference));
+    ({ request, params, body }) => bookings.cancel(attendee(request), params.reference, body));
+  add('GET', '/api/waitlist', 200, ({ request }) => waitlist.list(attendee(request)));
+  add('POST', '/api/waitlist', 201, ({ request, body }) => waitlist.join(attendee(request), body));
+  add('POST', '/api/waitlist/:id/accept', 201,
+    ({ request, params }) => waitlist.accept(attendee(request), params.id));
 }
