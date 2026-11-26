@@ -2,20 +2,26 @@
 // Why do we keep bookings in a Map keyed by reference code?
 // Finding one booking in an array is O(n). In a Map it is O(1).
 
-import { referenceCode } from '../src/domain/ids.js';
-
-const BOOKINGS = 100_000;
+const bookings = Number(process.argv[2] ?? 100_000);
 const LOOKUPS = 500;
+
+if (!Number.isSafeInteger(bookings) || bookings < LOOKUPS) {
+  console.error(`Provide a whole number of bookings of at least ${LOOKUPS}.`);
+  process.exit(1);
+}
 
 const list = [];
 const map = new Map();
-for (let i = 0; i < BOOKINGS; i += 1) {
-  const booking = { reference: referenceCode(), number: i };
+for (let i = 0; i < bookings; i += 1) {
+  const booking = { reference: `BOOKING-${i}`, number: i };
   list.push(booking);
   map.set(booking.reference, booking);
 }
 
-const targets = Array.from({ length: LOOKUPS }, () => list[Math.floor(Math.random() * BOOKINGS)].reference);
+const targets = Array.from(
+  { length: LOOKUPS },
+  (_, index) => list[Math.floor(((index + 0.5) / LOOKUPS) * bookings)].reference,
+);
 
 function time(label, lookup) {
   const start = performance.now();
@@ -25,8 +31,8 @@ function time(label, lookup) {
   return ms;
 }
 
-console.log(`${BOOKINGS.toLocaleString()} bookings in memory\n`);
+console.log(`${bookings.toLocaleString()} bookings in memory\n`);
 const listMs = time('Array.find', (ref) => list.find((b) => b.reference === ref));
 const mapMs = time('Map.get', (ref) => map.get(ref));
 console.log(`\nThe Map was about ${Math.round(listMs / Math.max(mapMs, 0.001)).toLocaleString()}x faster.`);
-console.log('Now double BOOKINGS and run it again. Which number grows, and which one stays flat?');
+console.log('Compare sizes with npm run benchmark -- 200000.');
