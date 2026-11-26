@@ -1,10 +1,5 @@
 import { DomainError } from '../domain/errors.js';
-
-function caller(request) {
-  const userId = request.headers['x-user-id']?.trim();
-  if (!userId) throw new DomainError('UNAUTHORIZED', 'x-user-id is required');
-  return userId;
-}
+import { requireRole } from './guards.js';
 
 function searchOptions(query) {
   const maxPrice = query.get('maxPriceCents');
@@ -25,7 +20,9 @@ function searchOptions(query) {
   };
 }
 
-export function addApiRoutes(router, events, bookings) {
+export function addApiRoutes(router, events, bookings, auth) {
+  const organizer = (request) => requireRole(request, auth, 'organizer').id;
+  const attendee = (request) => requireRole(request, auth, 'attendee').id;
   function add(method, path, status, handler) {
     router.add(method, path, async (context) => ({
       status,
@@ -33,18 +30,23 @@ export function addApiRoutes(router, events, bookings) {
     }));
   }
 
-  add('POST', '/api/events', 201, ({ request, body }) => events.create(caller(request), body));
+  add('GET', '/api/organizer/events', 200, ({ request }) => events.owned(organizer(request)));
+  add('POST', '/api/events', 201, ({ request, body }) => events.create(organizer(request), body));
+  add('PATCH', '/api/events/:id', 200, ({ request, params, body }) => events.edit(organizer(request), params.id, body));
   add('POST', '/api/events/:id/tiers', 201,
-    ({ request, params, body }) => events.addTier(caller(request), params.id, body));
+    ({ request, params, body }) => events.addTier(organizer(request), params.id, body));
   add('POST', '/api/events/:id/publish', 200,
-    ({ request, params }) => events.publish(caller(request), params.id));
+    ({ request, params }) => events.publish(organizer(request), params.id));
   add('POST', '/api/events/:id/unpublish', 200,
-    ({ request, params }) => events.unpublish(caller(request), params.id));
+    ({ request, params }) => events.unpublish(organizer(request), params.id));
   add('GET', '/api/events', 200,
     ({ query }) => events.search(searchOptions(query), query.get('sort') ?? undefined));
-  add('POST', '/api/bookings', 201, ({ request, body }) => bookings.book(caller(request), body));
+  add('GET', '/api/events/:id', 200, ({ params }) => events.details(params.id));
+  add('GET', '/api/bookings', 200, ({ request }) => bookings.list(attendee(request)));
+  add('GET', '/api/bookings/:reference', 200, ({ request, params }) => bookings.read(attendee(request), params.reference));
+  add('POST', '/api/bookings', 201, ({ request, body }) => bookings.book(attendee(request), body));
   add('POST', '/api/bookings/:reference/pay', 200,
-    ({ request, params, body }) => bookings.pay(caller(request), params.reference, body));
+    ({ request, params, body }) => bookings.pay(attendee(request), params.reference, body));
   add('POST', '/api/bookings/:reference/cancel', 200,
-    ({ request, params }) => bookings.cancel(caller(request), params.reference));
+    ({ request, params }) => bookings.cancel(attendee(request), params.reference));
 }

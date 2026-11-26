@@ -43,6 +43,8 @@ The [Build 4 API criteria](build-4.md) cover S02 through S07 and pending-booking
 
 The [Build 6 screen criteria](build-6.md) cover the S05, S06, and S07 mock-data flows.
 
+The [Build 7 criteria](build-7.md) cover S01, S13, the organizer screens, and the connected booking flow.
+
 ### S06: Book tickets
 
 - **Given** a published event with 3 seats left in General

@@ -13,11 +13,12 @@
     <div class="shell header-row">
       <a class="brand" href="/" aria-label="Group 38 Event Ticketing home"><span class="brand-mark" aria-hidden="true">38</span> Group 38<span class="brand-divider" aria-hidden="true"></span><span class="brand-label">Event Ticketing</span></a>
       <nav aria-label="Main navigation"><a class="nav-link" href="/#events">Explore events</a></nav>
-      <span class="demo-label">Demo mode</span>
+      <div class="account-nav" aria-label="Account"></div>
     </div>
   </header>
   <main id="main" class="shell event-page">
     <a class="back-link" href="/#events">Back to events</a>
+    <p id="loading" role="status">Loading event…</p>
     <p id="load-error" class="error" role="alert" hidden></p>
     <article id="event" hidden>
       <header class="event-header">
@@ -31,7 +32,7 @@
       </header>
       <div class="event-columns">
         <div>
-          <section class="about" aria-labelledby="about-title">
+          <section id="about" class="about" aria-labelledby="about-title" hidden>
             <h2 id="about-title">About this event</h2>
             <p id="description"></p>
           </section>
@@ -51,22 +52,22 @@
           <p id="order-item" class="muted">Choose a ticket tier to see your total.</p>
           <div class="total"><span>Total</span><strong id="order-total">—</strong></div>
           <form id="payment" hidden>
-            <p id="hold" class="hold">Seats held for <span id="countdown" role="timer"></span></p>
+            <p class="hold">Tickets reserved. Pay now or manage this booking in My Tickets.</p>
             <p class="muted">Mock card payment. No real payment information is collected.</p>
             <label>Demo card<select id="outcome"><option value="approve">Approve payment</option><option value="decline">Decline payment</option></select></label>
             <button id="pay" class="button" type="submit">Pay with demo card</button>
             <p id="payment-error" class="error" role="alert" hidden></p>
-            <button id="restart" class="text-button" type="button" hidden>Choose tickets again</button>
           </form>
           <div id="confirmation" class="confirmation" tabindex="-1" hidden>
             <h3>Booking confirmed</h3>
             <p>Reference <strong id="reference"></strong></p>
+            <a href="/tickets.html">My tickets</a>
             <a href="/#events">Browse more events</a>
           </div>
         </section>
       </div>
     </article>
   </main>
-  <footer class="site-footer"><div class="shell">Group 38 Event Ticketing <span>Course capstone demo · Mock events and payments</span></div></footer>
+  <footer class="site-footer"><div class="shell">Group 38 Event Ticketing <span>Course capstone · Mock payments</span></div></footer>
 </body>
 </html>

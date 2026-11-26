@@ -1,10 +1,15 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../domain/errors.js';
+import { openDatabase } from '../db/connection.js';
 import * as mockGateway from '../lib/mockPaymentGateway.js';
+import { createAuthRepository } from '../repositories/auth.js';
 import { createMemoryRepository } from '../repositories/memory.js';
+import { addAuthRoutes } from '../routes/auth.js';
+import { createAuthService } from '../services/authService.js';
 import { createBookingService } from '../services/bookingService.js';
 import { createEventService } from '../services/eventService.js';
 import { createRouter } from './router.js';
@@ -12,12 +17,14 @@ import { addApiRoutes } from './routes.js';
 
 const domainStatuses = new Map([
   ['VALIDATION', 400],
-  ['UNAUTHORIZED', 401],
+  ['UNAUTHENTICATED', 401],
+  ['INVALID_CREDENTIALS', 401],
   ['PAYMENT_DECLINED', 402],
   ['FORBIDDEN', 403],
   ['NOT_FOUND', 404],
   ['INVALID_STATE', 409],
   ['INVALID_TRANSITION', 409],
+  ['EMAIL_TAKEN', 409],
   ['SOLD_OUT', 409],
 ]);
 
@@ -34,7 +41,7 @@ const contentTypes = new Map([
 ]);
 
 function sendJson(response, status, data) {
-  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(data));
 }
 
@@ -72,12 +79,15 @@ async function serveStatic(method, pathname, response) {
   }
 }
 
-export function createApp({ repository = createMemoryRepository(), gateway = mockGateway } = {}) {
+export function createApp({ repository = createMemoryRepository(), gateway = mockGateway, auth } = {}) {
+  const temporaryAuthDb = auth ? undefined : openDatabase(':memory:');
+  auth ??= createAuthService(createAuthRepository(temporaryAuthDb), { secret: randomBytes(32).toString('hex') });
   const router = createRouter();
   router.add('GET', '/health', () => ({ status: 200, data: { status: 'ok' } }));
-  addApiRoutes(router, createEventService(repository), createBookingService(repository, gateway));
+  addAuthRoutes(router, auth);
+  addApiRoutes(router, createEventService(repository), createBookingService(repository, gateway), auth);
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     try {
       const { pathname, searchParams } = new URL(request.url, 'http://localhost');
       const route = router.match(request.method, pathname);
@@ -121,4 +131,6 @@ export function createApp({ repository = createMemoryRepository(), gateway = moc
       sendError(response, 500, 'INTERNAL_ERROR', 'Internal server error');
     }
   });
+  if (temporaryAuthDb) server.once('close', () => temporaryAuthDb.close());
+  return server;
 }

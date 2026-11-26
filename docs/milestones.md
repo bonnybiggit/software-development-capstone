@@ -97,6 +97,8 @@ See [Build 6](build-6.md) for the screen criteria and browser walkthrough.
 - One attendee cannot read another attendee's booking, and one organizer cannot edit another organizer's event.
 - `npm test` includes login, bad-token and wrong-role tests.
 
+See [Build 7](build-7.md) for the screen checks, session behavior, and demo accounts.
+
 ## Build 8: Refunds, waitlist, expiry, real test suite
 
 **You deliver:** a refund policy based on time to the event, cancelling and refunding paid bookings, a waitlist with timed offers, unpaid bookings that expire and release their seats, and a test suite that proves each rule. You finish with a debugging exercise.

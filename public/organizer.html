@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizer dashboard | Group 38 Event Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/pages/organizer.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="shell header-row">
+    <a class="brand" href="/" aria-label="Group 38 Event Ticketing home"><span class="brand-mark" aria-hidden="true">38</span> Group 38<span class="brand-divider" aria-hidden="true"></span><span class="brand-label">Event Ticketing</span></a>
+    <nav aria-label="Main navigation"><a class="nav-link" href="/#events">Explore events</a></nav>
+    <div class="account-nav" aria-label="Account"></div>
+  </div></header>
+  <main id="main" class="shell account-page">
+    <h1>Organizer dashboard</h1>
+    <p id="status" role="status">Loading your events…</p>
+    <p id="error" class="error" role="alert" hidden></p>
+    <section id="organizer-tools" hidden>
+      <form id="event-form" class="panel account-form">
+        <h2>Create a draft event</h2>
+        <div class="editor-grid">
+          <label>Event title<input name="title" required></label>
+          <label>City<input name="city" required></label>
+          <label>Venue<input name="venue" required></label>
+          <label>Start date and time (WAT)<input name="startsAt" type="datetime-local" required></label>
+        </div>
+        <button class="button" type="submit">Create event</button>
+        <p id="create-error" class="error" role="alert" hidden></p>
+      </form>
+      <h2 class="account-section-title">Your events</h2>
+      <div id="owned-events" class="account-list"></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">Group 38 Event Ticketing <span>Course capstone · Mock payments</span></div></footer>
+</body>
+</html>

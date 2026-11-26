@@ -9,6 +9,14 @@ function requireAttendee(booking, userId) {
 
 export function createBookingService(repository, gateway) {
   return {
+    list(userId) {
+      return repository.listBookings(userId);
+    },
+    async read(userId, reference) {
+      const booking = await repository.getBooking(reference);
+      if (booking.userId !== userId) throw new DomainError('NOT_FOUND', 'Booking not found');
+      return booking;
+    },
     book(userId, { tierId, quantity }) {
       if (typeof tierId !== 'string' || !tierId.trim()) {
         throw new DomainError('VALIDATION', 'tierId is required');
@@ -39,7 +47,7 @@ export function createBookingService(repository, gateway) {
     },
     cancel(userId, reference) {
       return repository.cancel(reference, (booking) => {
-        requireAttendee(booking, userId);
+        if (booking.userId !== userId) throw new DomainError('NOT_FOUND', 'Booking not found');
         if (booking.status === 'paid') {
           throw new DomainError('INVALID_TRANSITION', 'Only pending bookings can be cancelled through this API');
         }

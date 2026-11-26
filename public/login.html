@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Group 38 Event Ticketing</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/pages/login.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="shell header-row">
+    <a class="brand" href="/" aria-label="Group 38 Event Ticketing home"><span class="brand-mark" aria-hidden="true">38</span> Group 38<span class="brand-divider" aria-hidden="true"></span><span class="brand-label">Event Ticketing</span></a>
+    <nav aria-label="Main navigation"><a class="nav-link" href="/#events">Explore events</a></nav>
+    <div class="account-nav" aria-label="Account"></div>
+  </div></header>
+  <main id="main" class="shell account-page login-layout">
+    <section class="panel account-form">
+      <h1>Sign in</h1>
+      <form id="login-form" method="post">
+        <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <button class="button" type="submit" disabled>Sign in</button>
+      </form>
+      <p id="login-message" class="error" role="alert" hidden></p>
+    </section>
+    <section class="panel account-form">
+      <h2>Create an account</h2>
+      <form id="signup-form" method="post">
+        <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label>Role<select name="role"><option value="attendee">Attendee</option><option value="organizer">Organizer</option><option value="staff">Staff</option></select></label>
+        <button class="button" type="submit" disabled>Create account</button>
+      </form>
+      <p id="signup-message" class="error" role="alert" hidden></p>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell">Group 38 Event Ticketing <span>Course capstone · Mock payments</span></div></footer>
+</body>
+</html>
