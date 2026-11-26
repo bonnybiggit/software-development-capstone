@@ -25,6 +25,8 @@ Build 5 wires the server to a SQLite repository through the same service interfa
 
 Build 7 adds salted password hashes, account roles, and session records linked to users. HTTP guards verify signed bearer tokens and check roles before protected service calls. Services retain responsibility for event and booking ownership.
 
+Build 8 adds booking deadlines, cancellation reasons, refund totals, and a FIFO waitlist in SQLite. The tier's sold counter includes pending bookings, paid bookings, and active offers. Status compare-and-set, seat release, and creation of the next offer share a transaction. Accepting an offer replaces its hold with a pending booking in the same transaction. The mock refund is synchronous and the refund amount is recorded on the booking row.
+
 ```mermaid
 erDiagram
     USER ||--o{ EVENT : organizes

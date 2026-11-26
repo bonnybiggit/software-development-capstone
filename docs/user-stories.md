@@ -45,6 +45,8 @@ The [Build 6 screen criteria](build-6.md) cover the S05, S06, and S07 mock-data 
 
 The [Build 7 criteria](build-7.md) cover S01, S13, the organizer screens, and the connected booking flow.
 
+The [Build 8 criteria](build-8.md) cover S09–S12, including exact refund boundaries, unpaid expiry, and FIFO offers.
+
 ### S06: Book tickets
 
 - **Given** a published event with 3 seats left in General

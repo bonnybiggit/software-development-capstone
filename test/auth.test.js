@@ -110,6 +110,8 @@ test('role checks and ownership isolate organizer events and attendee bookings',
   }
   assert.equal((await request('/auth/me', { token: staff })).data.role, 'staff');
   assert.equal((await request('/bookings', { token: staff })).status, 403);
+  assert.equal((await request('/waitlist', { token: staff })).status, 403);
+  assert.equal((await post('/waitlist', {}, organizer)).status, 403);
   const { data: event } = await post('/events', input, organizer);
   assert.equal((await request(`/events/${event.id}`)).status, 404);
   assert.equal((await request(`/events/${event.id}`, {
@@ -123,6 +125,7 @@ test('role checks and ownership isolate organizer events and attendee bookings',
   const { data: booked } = await post('/bookings', { tierId: tier.id, quantity: 1 }, attendee);
   assert.equal((await request(`/bookings/${booked.reference}`, { token: attendee })).data.reference, booked.reference);
   assert.equal((await request(`/bookings/${booked.reference}`, { token: otherAttendee })).status, 404);
+  assert.equal((await request(`/bookings/${booked.reference}/refund-quote`, { token: otherAttendee })).status, 404);
   assert.equal((await post(`/bookings/${booked.reference}/cancel`, undefined, otherAttendee)).status, 404);
   assert.equal((await request('/bookings', { token: attendee })).data[0].reference, booked.reference);
   assert.deepEqual((await request('/bookings', { token: otherAttendee })).data, []);

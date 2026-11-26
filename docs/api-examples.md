@@ -41,3 +41,5 @@ curl.exe --fail-with-body -sS -X POST -H $orgHeader "$base/api/auth/logout"
 Sign up with `POST /api/auth/signup` and a JSON body with `email`, `password`, and optional `role`. Organizers can list their events at `GET /api/organizer/events` and edit an owned event with `PATCH /api/events/:id`. Send `{"decline":true}` to simulate a declined mock payment on a pending booking.
 
 Search accepts `q`, `city`, `from`, `to`, `maxPriceCents`, `onlyAvailable` (`true` or `false`), and `sort` (`date`, `price`, or `availability`). Omitting `sort` uses earliest start time. Price fields are integers in the smallest currency unit.
+
+Build 8 adds `GET /api/bookings/:reference/refund-quote` for an attendee's current refund amount. Send that amount as `expectedRefundCents` when confirming cancellation to reject a quote that has changed. Use `POST /api/waitlist` with `{"tierId":"…"}` to join, `GET /api/waitlist` to view your entries, and `POST /api/waitlist/:id/accept` while an offer is active. The JSON timestamps `expiresAt` and `offerExpiresAt` are Unix milliseconds.

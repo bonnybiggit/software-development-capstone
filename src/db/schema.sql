@@ -40,8 +40,28 @@ CREATE TABLE IF NOT EXISTS bookings (
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 10),
   amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
   status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled', 'refunded', 'checked_in')),
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  expires_at INTEGER,
+  cancellation_reason TEXT CHECK (cancellation_reason IN ('expired', 'attendee')),
+  refund_cents INTEGER CHECK (refund_cents >= 0 AND refund_cents <= amount_cents)
 ) STRICT;
+
+CREATE TABLE IF NOT EXISTS waitlist (
+  id INTEGER PRIMARY KEY,
+  tier_id TEXT NOT NULL REFERENCES ticket_tiers(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL CHECK (status IN ('waiting', 'offered', 'accepted', 'expired')),
+  offer_expires_at INTEGER,
+  booking_reference TEXT UNIQUE REFERENCES bookings(reference),
+  CHECK ((status = 'waiting') = (offer_expires_at IS NULL)),
+  CHECK ((status = 'accepted') = (booking_reference IS NOT NULL))
+) STRICT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS waitlist_active_user ON waitlist (tier_id, user_id)
+  WHERE status IN ('waiting', 'offered');
+CREATE INDEX IF NOT EXISTS waitlist_fifo ON waitlist (tier_id, status, id);
+CREATE INDEX IF NOT EXISTS waitlist_expiry ON waitlist (status, offer_expires_at);
+CREATE INDEX IF NOT EXISTS waitlist_user ON waitlist (user_id, id);
 
 CREATE INDEX IF NOT EXISTS events_organizer ON events (organizer_id);
 CREATE INDEX IF NOT EXISTS events_status_start ON events (status, starts_at);

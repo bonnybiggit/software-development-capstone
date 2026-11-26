@@ -1,8 +1,8 @@
-import { getEvent, createBooking, pay } from '../api.js';
+import { api, getEvent, createBooking, pay } from '../api.js';
 import { eventArtwork } from '../artwork.js';
 import { mountNavigation, signInUrl } from '../navigation.js';
 import { currentSession } from '../session.js';
-import { el, formatEventDate, formatMoney, showMessage } from '../ui.js';
+import { el, formatCountdown, formatEventDate, formatMoney, showMessage } from '../ui.js';
 
 const byId = (id) => document.getElementById(id);
 const tiers = byId('tiers');
@@ -16,6 +16,7 @@ const payButton = byId('pay');
 const eventId = new URLSearchParams(location.search).get('id');
 let event;
 let booking;
+let checkoutTimer;
 mountNavigation();
 
 function selectedTier() {
@@ -46,7 +47,7 @@ function showTiers() {
   tiers.replaceChildren(...event.tiers.map((tier) => {
     const input = el('input', { type: 'radio', name: 'tier', value: tier.id });
     input.disabled = tier.seatsLeft === 0;
-    return el('label', { class: 'tier' }, [
+    const label = el('label', { class: 'tier' }, [
       input,
       el('span', { class: 'tier-details' }, [
         el('strong', {}, [tier.name]),
@@ -55,6 +56,25 @@ function showTiers() {
       ]),
       el('span', { class: 'tier-price' }, [formatMoney(tier.priceCents)]),
     ]);
+    if (!input.disabled) return label;
+    const session = currentSession();
+    if (!session) {
+      return el('div', {}, [label, el('a', { class: 'tier-waitlist', href: signInUrl() }, ['Sign in to join the waitlist'])]);
+    }
+    if (session.user.role !== 'attendee') return label;
+    const button = el('button', { type: 'button', class: 'text-button tier-waitlist' }, ['Join waitlist']);
+    const feedback = el('p', { class: 'muted', role: 'status' });
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        await api.joinWaitlist(tier.id);
+        feedback.replaceChildren(el('a', { href: '/tickets.html' }, ['Joined. View your waitlist']));
+      } catch (error) {
+        feedback.textContent = error.message;
+        button.disabled = error.code === 'ALREADY_ON_WAITLIST';
+      }
+    });
+    return el('div', {}, [label, button, feedback]);
   }));
   const first = tiers.querySelector('input:not(:disabled)');
   if (first) first.checked = true;
@@ -83,6 +103,8 @@ ticketForm.addEventListener('submit', async (submission) => {
     payButton.disabled = false;
     showMessage(byId('payment-error'));
     showMessage(byId('booking-error'));
+    checkoutTimer = setInterval(updateCheckoutCountdown, 250);
+    updateCheckoutCountdown();
     byId('order-title').focus();
   } catch (failure) {
     showMessage(byId('booking-error'), failure.message);
@@ -90,12 +112,23 @@ ticketForm.addEventListener('submit', async (submission) => {
   }
 });
 
+function updateCheckoutCountdown() {
+  const now = Date.now();
+  byId('booking-countdown').textContent = formatCountdown(booking.expiresAt, now);
+  if (booking.expiresAt <= now) {
+    clearInterval(checkoutTimer);
+    payButton.disabled = true;
+    showMessage(byId('payment-error'), 'This reservation expired. Return to the event to choose tickets again.');
+  }
+}
+
 payment.addEventListener('submit', async (submission) => {
   submission.preventDefault();
   if (payButton.disabled) return;
   payButton.disabled = true;
   try {
     const paid = await pay(booking.reference, { decline: byId('outcome').value === 'decline' });
+    clearInterval(checkoutTimer);
     payment.hidden = true;
     byId('reference').textContent = paid.reference;
     byId('confirmation').hidden = false;
@@ -103,7 +136,7 @@ payment.addEventListener('submit', async (submission) => {
   } catch (failure) {
     showMessage(byId('payment-error'), failure.message);
     if (failure.code === 'UNAUTHENTICATED') location.assign(signInUrl());
-    else payButton.disabled = false;
+    else if (failure.code !== 'BOOKING_EXPIRED') payButton.disabled = false;
   }
 });
 
