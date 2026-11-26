@@ -10,14 +10,37 @@ export function createMemoryRepository() {
     return booking;
   }
 
+  function getEvent(id) {
+    const event = store.events.get(id);
+    if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
+    return event;
+  }
+
+  function details(event) {
+    return {
+      ...event,
+      tiers: event.tierIds.map((id) => {
+        const tier = store.tiers.get(id);
+        return { ...tier, seatsLeft: inventory.seatsLeft(tier) };
+      }),
+    };
+  }
+
   return {
     async createEvent(input) {
       return inventory.createEvent(store, input);
     },
     async getEvent(id) {
-      const event = store.events.get(id);
-      if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
-      return event;
+      return getEvent(id);
+    },
+    async getEventDetails(id) {
+      return details(getEvent(id));
+    },
+    async listOwnedEvents(userId) {
+      return [...store.events.values()].filter(({ organizerId }) => organizerId === userId).map(details);
+    },
+    async updateEvent(id, { title, city, venue, startsAt }) {
+      return Object.assign(getEvent(id), { title, city, venue, startsAt });
     },
     async addTier(eventId, input) {
       return inventory.addTier(store, eventId, input);
@@ -39,6 +62,13 @@ export function createMemoryRepository() {
     },
     async getBooking(reference) {
       return { ...getBooking(reference) };
+    },
+    async listBookings(userId) {
+      return [...store.bookings.values()].filter((booking) => booking.userId === userId).reverse().map((booking) => {
+        const tier = store.tiers.get(booking.tierId);
+        const event = getEvent(tier.eventId);
+        return { ...booking, eventId: event.id, eventTitle: event.title, tierName: tier.name };
+      });
     },
     async markPaid(reference, validate) {
       const booking = getBooking(reference);

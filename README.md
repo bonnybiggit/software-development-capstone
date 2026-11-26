@@ -156,6 +156,18 @@ The server persists API data in `data/ticketing.db`. Keep the same `DB_PATH` set
 
 Run `npm.cmd start` from PowerShell and open [http://localhost:3000/](http://localhost:3000/). Browse demo events, choose tickets, and try mock checkout. See the [Build 6 acceptance criteria](docs/build-6.md).
 
+## Build 7 connected app
+
+From the project root, initialize a local demo database and supply a signing secret in the PowerShell session:
+
+```powershell
+$env:AUTH_SECRET = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+npm.cmd run seed
+npm.cmd start
+```
+
+Reuse the same `AUTH_SECRET` across restarts if you want existing sessions to remain valid. Open [the homepage](http://localhost:3000/) or [Sign in](http://localhost:3000/login.html). See [Build 7](docs/build-7.md) for demo accounts and role permissions. Press **Ctrl+C** to stop the server.
+
 ## Project layout
 
 ```

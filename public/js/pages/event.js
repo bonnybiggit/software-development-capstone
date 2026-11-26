@@ -1,5 +1,8 @@
 import { getEvent, createBooking, pay } from '../api.js';
-import { el, formatCountdown, formatEventDate, formatMoney, showMessage } from '../ui.js';
+import { eventArtwork } from '../artwork.js';
+import { mountNavigation, signInUrl } from '../navigation.js';
+import { currentSession } from '../session.js';
+import { el, formatEventDate, formatMoney, showMessage } from '../ui.js';
 
 const byId = (id) => document.getElementById(id);
 const tiers = byId('tiers');
@@ -10,11 +13,10 @@ const orderItem = byId('order-item');
 const orderTotal = byId('order-total');
 const payment = byId('payment');
 const payButton = byId('pay');
-const restart = byId('restart');
 const eventId = new URLSearchParams(location.search).get('id');
 let event;
 let booking;
-let timer;
+mountNavigation();
 
 function selectedTier() {
   const selected = tiers.querySelector('input:checked');
@@ -30,9 +32,12 @@ function updateSummary(resetQuantity = false) {
   }
   const count = quantity.valueAsNumber;
   const valid = tier && quantity.validity.valid && Number.isInteger(count);
-  reserve.disabled = !valid;
+  const role = currentSession()?.user?.role;
+  reserve.disabled = !valid || Boolean(role && role !== 'attendee');
+  reserve.textContent = role ? 'Continue to checkout' : 'Sign in to book';
   byId('quantity-info').textContent = tier
-    ? `Up to ${quantity.max} tickets per booking.` : 'There are no available tickets for this event.';
+    ? role && role !== 'attendee' ? 'An attendee account is required to book tickets.'
+      : `Up to ${quantity.max} tickets per booking.` : 'There are no available tickets for this event.';
   orderItem.textContent = valid ? `${count} × ${tier.name}` : 'Choose a ticket tier and a valid quantity.';
   orderTotal.textContent = valid ? formatMoney(count * tier.priceCents) : '—';
 }
@@ -56,24 +61,15 @@ function showTiers() {
   updateSummary(true);
 }
 
-function expireCheckout() {
-  clearInterval(timer);
-  payButton.disabled = true;
-  byId('outcome').disabled = true;
-  restart.hidden = false;
-  showMessage(byId('payment-error'), 'Your checkout expired. Choose tickets again to start a new hold.');
-}
-
-function updateCountdown() {
-  byId('countdown').textContent = formatCountdown(booking.expiresAt);
-  if (Date.now() >= booking.expiresAt) expireCheckout();
-}
-
 tiers.addEventListener('change', () => updateSummary(true));
 quantity.addEventListener('input', () => updateSummary());
 ticketForm.addEventListener('submit', async (submission) => {
   submission.preventDefault();
   if (reserve.disabled || !ticketForm.reportValidity()) return;
+  if (!currentSession()) {
+    location.assign(signInUrl());
+    return;
+  }
   const tier = selectedTier();
   reserve.disabled = true;
   try {
@@ -85,11 +81,8 @@ ticketForm.addEventListener('submit', async (submission) => {
     byId('outcome').value = 'approve';
     byId('outcome').disabled = false;
     payButton.disabled = false;
-    restart.hidden = true;
     showMessage(byId('payment-error'));
     showMessage(byId('booking-error'));
-    timer = setInterval(updateCountdown, 250);
-    updateCountdown();
     byId('order-title').focus();
   } catch (failure) {
     showMessage(byId('booking-error'), failure.message);
@@ -103,40 +96,32 @@ payment.addEventListener('submit', async (submission) => {
   payButton.disabled = true;
   try {
     const paid = await pay(booking.reference, { decline: byId('outcome').value === 'decline' });
-    clearInterval(timer);
     payment.hidden = true;
     byId('reference').textContent = paid.reference;
     byId('confirmation').hidden = false;
     byId('confirmation').focus();
   } catch (failure) {
-    if (failure.code === 'EXPIRED') expireCheckout();
-    else {
-      showMessage(byId('payment-error'), failure.message);
-      payButton.disabled = false;
-    }
+    showMessage(byId('payment-error'), failure.message);
+    if (failure.code === 'UNAUTHENTICATED') location.assign(signInUrl());
+    else payButton.disabled = false;
   }
-});
-
-restart.addEventListener('click', async () => {
-  event = await getEvent(eventId);
-  payment.hidden = true;
-  ticketForm.hidden = false;
-  quantity.value = '1';
-  showTiers();
-  (tiers.querySelector('input:checked') ?? byId('order-title')).focus();
 });
 
 try {
   event = await getEvent(eventId);
+  const { category, description, image } = eventArtwork(event.title);
   document.title = `${event.title} | Group 38 Event Ticketing`;
   byId('event-title').textContent = event.title;
-  byId('category').textContent = event.category;
+  byId('category').textContent = category;
   byId('event-date').textContent = formatEventDate(event.startsAt);
   byId('event-location').textContent = `${event.venue} · ${event.city}`;
-  byId('description').textContent = event.description;
-  byId('event-image').src = event.image;
+  byId('description').textContent = description ?? '';
+  byId('about').hidden = !description;
+  byId('event-image').src = image;
   showTiers();
   byId('event').hidden = false;
 } catch (failure) {
   showMessage(byId('load-error'), failure.message);
+} finally {
+  byId('loading').hidden = true;
 }

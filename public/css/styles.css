@@ -35,7 +35,10 @@ button:disabled { cursor: default; }
 .brand-label, .nav-link { font-size: .9rem; color: var(--muted); font-weight: 600; }
 .nav-link { text-decoration: none; }
 .nav-link:hover, .back-link:hover { text-decoration: underline; }
-.demo-label { margin-left: auto; padding: .35rem .65rem; background: #f6ecea; color: #732139; border-radius: 999px; font-size: .875rem; font-weight: 650; white-space: nowrap; }
+.account-nav { margin-left: auto; display: flex; align-items: center; gap: .75rem; position: relative; white-space: nowrap; }
+.account-nav .button { min-height: 2.3rem; font-size: .9rem; }
+.account-error { position: absolute; right: 0; top: 100%; padding: .5rem; background: white; border-radius: .5rem; z-index: 1; }
+.account-error:empty { display: none; }
 
 .hero { display: grid; grid-template-columns: .94fr 1.06fr; min-height: 23rem; overflow: hidden; border-radius: 1.35rem; margin-top: 2rem; background: var(--wine); color: white; }
 .hero-content { padding: clamp(1.5rem, 4vw, 3.5rem); align-self: center; }
@@ -124,6 +127,17 @@ legend { padding: 0; margin-bottom: .65rem; }
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); }
 .site-footer .shell { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; padding-block: 1.1rem; font-size: .875rem; font-weight: 650; }
 .site-footer span { color: var(--muted); font-weight: 400; }
+.account-page { padding: 1.8rem 0 3rem; min-height: 70vh; }
+.account-page h1 { font-size: clamp(1.8rem, 4vw, 3rem); line-height: 1.15; letter-spacing: -.045em; margin-bottom: .55rem; }
+.login-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; max-width: 56rem; }
+.account-form, .account-card, .account-list, .account-form form { display: grid; gap: .65rem; }
+.account-form .button { justify-self: start; }
+.account-list { margin-top: 1rem; }
+.account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
+.account-section-title { margin-top: 1.25rem; }
+.editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.tier-summary { margin: 0; padding-left: 1.25rem; }
+.account-card details > form { margin-top: .55rem; }
 
 @media (max-width: 56rem) {
   .shell { width: min(100% - 2.5rem, 76rem); }
@@ -142,4 +156,5 @@ legend { padding: 0; margin-bottom: .65rem; }
   .event-header img { max-height: 14rem; }
   .order-panel { position: static; }
   .panel, .filters { padding: .85rem; }
+  .login-layout, .editor-grid { grid-template-columns: minmax(0, 1fr); }
 }

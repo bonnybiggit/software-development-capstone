@@ -15,11 +15,21 @@ const server = createApp({
   },
 });
 let base;
+const tokens = new Map();
 
 before(async () => {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}/api`;
+  await Promise.all(Object.entries({
+    organizer: 'organizer', 'other-organizer': 'organizer', ada: 'attendee', bayo: 'attendee', stranger: 'attendee',
+  }).map(async ([name, role]) => {
+    const { status, data } = await post('/auth/signup', undefined, {
+      email: `${name}@tests.example`, password: 'Fixture-password-38', role,
+    });
+    assert.equal(status, 201);
+    tokens.set(name, data.token);
+  }));
 });
 
 after(() => new Promise((resolve, reject) => {
@@ -28,7 +38,7 @@ after(() => new Promise((resolve, reject) => {
 
 async function request(path, { method = 'GET', userId, body } = {}) {
   const headers = {};
-  if (userId) headers['x-user-id'] = userId;
+  if (userId) headers.authorization = `Bearer ${tokens.get(userId)}`;
   if (body !== undefined) headers['content-type'] = 'application/json';
   const response = await fetch(base + path, { method, headers, body: JSON.stringify(body) });
   assert.match(response.headers.get('content-type'), /^application\/json/);
@@ -71,7 +81,7 @@ async function publishedEvent(title, { price, capacity, ...details } = {}) {
 }
 
 test('creates drafts, validates creation and tiers, and publishes or unpublishes as owner', async () => {
-  expectError(await post('/events', undefined, {}), 401, 'UNAUTHORIZED');
+  expectError(await post('/events', undefined, {}), 401, 'UNAUTHENTICATED');
   expectError(await post('/events', 'organizer', []), 400, 'VALIDATION');
   for (const input of [
     { city: 'Lagos', startsAt: '2026-12-05' },
@@ -91,12 +101,12 @@ test('creates drafts, validates creation and tiers, and publishes or unpublishes
     400, 'VALIDATION');
   expectError(await post(path + '/tiers', 'organizer', { name: 'General', priceCents: 500, capacity: 0 }),
     400, 'VALIDATION');
-  expectError(await post(path + '/tiers', 'stranger', {}), 403, 'FORBIDDEN');
+  expectError(await post(path + '/tiers', 'other-organizer', {}), 403, 'FORBIDDEN');
   const tier = await addTier(event.id);
   assert.equal(tier.sold, 0);
   assert.equal(tier.capacity, 3);
   expectError(await post('/bookings', 'ada', { tierId: tier.id, quantity: 1 }), 409, 'INVALID_STATE');
-  expectError(await post(path + '/publish', 'stranger'), 403, 'FORBIDDEN');
+  expectError(await post(path + '/publish', 'other-organizer'), 403, 'FORBIDDEN');
   assert.equal((await post(path + '/publish', 'organizer')).data.status, 'published');
   const [summary] = (await request('/events?q=API%20Lifecycle')).data;
   assert.equal(summary.id, event.id);
@@ -173,7 +183,7 @@ test('cancels a pending booking once and rejects payment after cancellation', as
   const { tier } = await publishedEvent('API Cancellation');
   const { data: booking } = await post('/bookings', 'ada', { tierId: tier.id, quantity: 2 });
   const path = `/bookings/${booking.reference}`;
-  expectError(await post(path + '/cancel', 'stranger'), 403, 'FORBIDDEN');
+  expectError(await post(path + '/cancel', 'stranger'), 404, 'NOT_FOUND');
   const results = await Promise.all([post(path + '/cancel', 'ada'), post(path + '/cancel', 'ada')]);
   assert.equal(results.find(({ status }) => status === 200)?.data.status, 'cancelled');
   expectError(results.find(({ status }) => status !== 200), 409, 'INVALID_TRANSITION');
@@ -189,7 +199,7 @@ test('returns consistent JSON for malformed bodies and unsupported content types
     ['text/plain', '{}', 415, 'UNSUPPORTED_MEDIA_TYPE'],
   ]) {
     const response = await fetch(base + '/events', {
-      method: 'POST', headers: { 'content-type': contentType, 'x-user-id': 'organizer' }, body,
+      method: 'POST', headers: { 'content-type': contentType, authorization: `Bearer ${tokens.get('organizer')}` }, body,
     });
     expectError({ status: response.status, data: await response.json() }, status, code);
   }

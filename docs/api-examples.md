@@ -1,38 +1,43 @@
-# Build 4 API examples
+# REST API examples
 
-Start the server from the repository root using `npm.cmd start`. Run the following in a second PowerShell window. The examples use fake caller IDs and keep all data in the running server's memory. Press **Ctrl+C** in the server window to stop it.
+Start the server using the [Build 7 setup](../README.md#build-7-connected-app), then run the commands below in a second PowerShell window. These examples use the seeded local demo accounts.
 
 ```powershell
 $base = 'http://localhost:3000'
+$demoPassword = 'Group38-Demo-2026!'
 curl.exe --fail-with-body -sS "$base/health"
 
-# Create a draft and add a tier.
-$event = '{"title":"Lagos Tech Meetup","city":"Lagos","venue":"Yaba Hub","startsAt":"2026-12-05T17:00:00Z"}' |
-  curl.exe --fail-with-body -sS -H 'x-user-id: organizer-1' --json '@-' "$base/api/events" |
-  ConvertFrom-Json
+$organizer = @{ email = 'organizer@group38.example'; password = $demoPassword } | ConvertTo-Json -Compress |
+  curl.exe --fail-with-body -sS --json '@-' "$base/api/auth/login" | ConvertFrom-Json
+$buyer = @{ email = 'attendee@group38.example'; password = $demoPassword } | ConvertTo-Json -Compress |
+  curl.exe --fail-with-body -sS --json '@-' "$base/api/auth/login" | ConvertFrom-Json
+$orgHeader = "Authorization: Bearer $($organizer.token)"
+$buyerHeader = "Authorization: Bearer $($buyer.token)"
+curl.exe --fail-with-body -sS -H $buyerHeader "$base/api/auth/me"
+
+$event = '{"title":"Lagos API Walkthrough","city":"Lagos","venue":"Yaba Hub","startsAt":"2026-12-05T17:00:00Z"}' |
+  curl.exe --fail-with-body -sS -H $orgHeader --json '@-' "$base/api/events" | ConvertFrom-Json
 $tier = '{"name":"General","priceCents":500000,"capacity":3}' |
-  curl.exe --fail-with-body -sS -H 'x-user-id: organizer-1' --json '@-' "$base/api/events/$($event.id)/tiers" |
-  ConvertFrom-Json
+  curl.exe --fail-with-body -sS -H $orgHeader --json '@-' "$base/api/events/$($event.id)/tiers" | ConvertFrom-Json
+curl.exe --fail-with-body -sS -X POST -H $orgHeader "$base/api/events/$($event.id)/publish"
+curl.exe --fail-with-body -sS "$base/api/events?q=walkthrough&city=lagos&from=2026-12-05&to=2026-12-05&maxPriceCents=500000&onlyAvailable=true&sort=price"
+curl.exe --fail-with-body -sS "$base/api/events/$($event.id)"
 
-# Publish and search the public listing.
-curl.exe --fail-with-body -sS -X POST -H 'x-user-id: organizer-1' "$base/api/events/$($event.id)/publish"
-curl.exe --fail-with-body -sS "$base/api/events?q=tech&city=lagos&from=2026-12-05&to=2026-12-05&maxPriceCents=500000&onlyAvailable=true&sort=price"
-
-# Reserve two seats and pay with the mock gateway.
 $booking = @{ tierId = $tier.id; quantity = 2 } | ConvertTo-Json -Compress |
-  curl.exe --fail-with-body -sS -H 'x-user-id: ada' --json '@-' "$base/api/bookings" |
-  ConvertFrom-Json
+  curl.exe --fail-with-body -sS -H $buyerHeader --json '@-' "$base/api/bookings" | ConvertFrom-Json
 '{"decline":false}' |
-  curl.exe --fail-with-body -sS -H 'x-user-id: ada' --json '@-' "$base/api/bookings/$($booking.reference)/pay"
+  curl.exe --fail-with-body -sS -H $buyerHeader --json '@-' "$base/api/bookings/$($booking.reference)/pay"
+curl.exe --fail-with-body -sS -H $buyerHeader "$base/api/bookings/$($booking.reference)"
+curl.exe --fail-with-body -sS -H $buyerHeader "$base/api/bookings"
 
-# Create a separate unpaid booking, cancel it, then unpublish the event.
 $pending = @{ tierId = $tier.id; quantity = 1 } | ConvertTo-Json -Compress |
-  curl.exe --fail-with-body -sS -H 'x-user-id: bayo' --json '@-' "$base/api/bookings" |
-  ConvertFrom-Json
-curl.exe --fail-with-body -sS -X POST -H 'x-user-id: bayo' "$base/api/bookings/$($pending.reference)/cancel"
-curl.exe --fail-with-body -sS -X POST -H 'x-user-id: organizer-1' "$base/api/events/$($event.id)/unpublish"
+  curl.exe --fail-with-body -sS -H $buyerHeader --json '@-' "$base/api/bookings" | ConvertFrom-Json
+curl.exe --fail-with-body -sS -X POST -H $buyerHeader "$base/api/bookings/$($pending.reference)/cancel"
+curl.exe --fail-with-body -sS -X POST -H $orgHeader "$base/api/events/$($event.id)/unpublish"
+curl.exe --fail-with-body -sS -X POST -H $buyerHeader "$base/api/auth/logout"
+curl.exe --fail-with-body -sS -X POST -H $orgHeader "$base/api/auth/logout"
 ```
 
-The payment response has status `paid` and includes the booking reference. To simulate a decline on a pending booking, send `{"decline":true}` to its pay endpoint. The server returns HTTP 402 with `PAYMENT_DECLINED`, and the booking stays pending so the same attendee can retry. The mock gateway accepts no card number.
+Sign up with `POST /api/auth/signup` and a JSON body with `email`, `password`, and optional `role`. Organizers can list their events at `GET /api/organizer/events` and edit an owned event with `PATCH /api/events/:id`. Send `{"decline":true}` to simulate a declined mock payment on a pending booking.
 
-Search accepts `q`, `city`, `from`, `to`, `maxPriceCents`, `onlyAvailable` (`true` or `false`), and `sort` (`date`, `price`, or `availability`). With no sort specified, the earliest start time comes first. Price fields are integers in the smallest currency unit.
+Search accepts `q`, `city`, `from`, `to`, `maxPriceCents`, `onlyAvailable` (`true` or `false`), and `sort` (`date`, `price`, or `availability`). Omitting `sort` uses earliest start time. Price fields are integers in the smallest currency unit.

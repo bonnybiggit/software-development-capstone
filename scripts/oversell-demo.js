@@ -1,8 +1,12 @@
 import { once } from 'node:events';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { openDatabase } from '../src/db/connection.js';
 import { createApp } from '../src/http/app.js';
+import { createTokenCodec } from '../src/lib/token.js';
+import { createAuthRepository } from '../src/repositories/auth.js';
 import { createSqliteRepository } from '../src/repositories/sqlite.js';
+import { createAuthService } from '../src/services/authService.js';
 
 const BUYERS = 50;
 
@@ -20,7 +24,7 @@ function inventoryTotals(db, tierId) {
   return {
     ...db.prepare('SELECT sold, capacity - sold AS remaining FROM ticket_tiers WHERE id = ?').get(tierId),
     bookings: db.prepare('SELECT count(*) AS count FROM bookings WHERE tier_id = ?').get(tierId).count,
-    attendees: db.prepare('SELECT count(*) AS count FROM users WHERE id LIKE ?').get('buyer-%').count,
+    attendees: db.prepare('SELECT count(DISTINCT user_id) AS count FROM bookings WHERE tier_id = ?').get(tierId).count,
   };
 }
 
@@ -50,8 +54,21 @@ async function runBeforeFix(db) {
 
 export async function raceForLastSeat(db, secondDb = db) {
   const { repository, tier } = await fixture(db);
-  const servers = [createApp({ repository })];
-  if (secondDb !== db) servers.push(createApp({ repository: createSqliteRepository(secondDb) }));
+  const secret = randomBytes(32).toString('hex');
+  const accounts = createAuthRepository(db);
+  const auth = createAuthService(accounts, { secret });
+  const { sign } = createTokenCodec(secret);
+  const now = Math.floor(Date.now() / 1000);
+  const tokens = Array.from({ length: BUYERS }, (_, index) => {
+    const sub = `buyer-${index}`;
+    const jti = randomUUID();
+    const exp = now + 3600;
+    accounts.createAccount({ id: sub, email: `${sub}@race.example`, role: 'attendee', passwordHash: null });
+    accounts.createSession(jti, sub, exp, now);
+    return sign({ sub, jti, exp });
+  });
+  const servers = [createApp({ repository, auth })];
+  if (secondDb !== db) servers.push(createApp({ repository: createSqliteRepository(secondDb), auth }));
   try {
     await Promise.all(servers.map(async (server) => {
       server.listen(0, '127.0.0.1');
@@ -61,7 +78,7 @@ export async function raceForLastSeat(db, secondDb = db) {
       const server = servers[index % servers.length];
       const response = await fetch(`http://127.0.0.1:${server.address().port}/api/bookings`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-user-id': `buyer-${index}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens[index]}` },
         body: JSON.stringify({ tierId: tier.id, quantity: 1 }),
       });
       return { status: response.status, body: await response.json() };

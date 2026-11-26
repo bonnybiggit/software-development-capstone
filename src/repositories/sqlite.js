@@ -1,6 +1,6 @@
 import { DomainError } from '../domain/errors.js';
 import {
-  assertPublishable, makeBooking, makeEvent, makeTier, soldOutError, validateBookingInput,
+  assertPublishable, makeBooking, makeEvent, makeTier, seatsLeft, soldOutError, validateBookingInput,
 } from '../domain/inventory.js';
 
 export function createSqliteRepository(db) {
@@ -9,7 +9,11 @@ export function createSqliteRepository(db) {
     SELECT id, organizer_id AS organizerId, title, city, venue, starts_at AS startsAt, status
     FROM events WHERE id = ?
   `);
-  const selectTiers = db.prepare('SELECT id FROM ticket_tiers WHERE event_id = ? ORDER BY rowid');
+  const selectTiers = db.prepare(`
+    SELECT id, event_id AS eventId, name, price_cents AS priceCents, capacity, sold
+    FROM ticket_tiers WHERE event_id = ? ORDER BY rowid
+  `);
+  const selectOwned = db.prepare('SELECT id FROM events WHERE organizer_id = ? ORDER BY starts_at, id');
   const selectTier = db.prepare(`
     SELECT id, event_id AS eventId, name, price_cents AS priceCents, capacity, sold
     FROM ticket_tiers WHERE id = ?
@@ -32,6 +36,14 @@ export function createSqliteRepository(db) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const updateEventStatus = db.prepare('UPDATE events SET status = ? WHERE id = ?');
+  const updateEvent = db.prepare('UPDATE events SET title = ?, city = ?, venue = ?, starts_at = ? WHERE id = ?');
+  const selectOwnedBookings = db.prepare(`
+    SELECT b.id, b.reference, b.user_id AS userId, b.tier_id AS tierId, b.quantity,
+           b.amount_cents AS amountCents, b.status, b.created_at AS createdAt,
+           e.id AS eventId, e.title AS eventTitle, t.name AS tierName
+    FROM bookings b JOIN ticket_tiers t ON t.id = b.tier_id JOIN events e ON e.id = t.event_id
+    WHERE b.user_id = ? ORDER BY b.created_at DESC, b.id
+  `);
   const updateBookingStatus = db.prepare('UPDATE bookings SET status = ? WHERE reference = ?');
   const reserve = db.prepare(`
     UPDATE ticket_tiers SET sold = sold + ? WHERE id = ? AND sold + ? <= capacity
@@ -83,6 +95,20 @@ export function createSqliteRepository(db) {
     async getEvent(id) {
       return getEvent(id);
     },
+    async getEventDetails(id) {
+      const event = getEvent(id);
+      return { ...event, tiers: selectTiers.all(id).map((tier) => ({ ...tier, seatsLeft: seatsLeft(tier) })) };
+    },
+    async listOwnedEvents(userId) {
+      return selectOwned.all(userId).map(({ id }) => ({
+        ...getEvent(id),
+        tiers: selectTiers.all(id).map((tier) => ({ ...tier, seatsLeft: seatsLeft(tier) })),
+      }));
+    },
+    async updateEvent(id, { title, city, venue, startsAt }) {
+      updateEvent.run(title, city, venue, startsAt, id);
+      return getEvent(id);
+    },
     async addTier(eventId, input) {
       getEvent(eventId);
       const tier = makeTier(eventId, input);
@@ -122,6 +148,9 @@ export function createSqliteRepository(db) {
     },
     async getBooking(reference) {
       return getBooking(reference);
+    },
+    async listBookings(userId) {
+      return selectOwnedBookings.all(userId).map((booking) => ({ ...booking }));
     },
     async markPaid(reference, validate) {
       return transaction(() => {
