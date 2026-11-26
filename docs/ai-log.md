@@ -37,3 +37,12 @@ The requester reported personally running `npm test` in PowerShell and seeing 29
 - **What Codex produced:** Three architecture diagrams, documented acceptance criteria, a booking-transition table, a method-and-path router, and a Node HTTP skeleton with health, static files, and consistent JSON errors.
 - **Review and corrections:** Codex checked the transition matrix against the instructor's five permitted moves. During implementation, Codex adjusted the JSON body reader so the error path can finish a response when the input exceeds its limit and so an empty body declared as JSON is treated as malformed. Static file serving checks that the resolved file remains in `public/`, including after resolving links. The instructor specifies the port and default; invalid values are rejected at startup. No group review activity was supplied for this build.
 - **Verified:** `npm test` passed all 61 tests, including the 29 Build 2 tests. `npm run demo` passed. Local startup served `/` and `/health` on port 3000, and `PORT=3001` served `/health` on port 3001. Headless Edge rendered the static page.
+
+The requester later reported personally verifying that the official Build 3 page loaded in Firefox.
+
+## Build 4
+
+- **What was asked:** Complete the instructor's in-memory REST API, preserve the earlier builds, verify the full test suite and HTTP examples, then submit Build 4 through a pull request.
+- **What Codex produced:** Async repository methods backed by the existing inventory store, event and booking services, a mock gateway, API routing and JSON error mapping, six real-server API tests, and PowerShell curl examples.
+- **Review and corrections:** The first test run found a stale Build 3 fixture that assumed `GET /api/events` was unknown. Switched that fixture to an unregistered route so it still checks the original 404 behavior. Payment confirmation rechecks the transition as it updates the in-memory state, so overlapping requests can confirm only one mock charge. Cancellation validates and releases seats in the same synchronous repository operation.
+- **Verified:** `npm test` passed 67 tests with zero failures, including all 61 earlier checks. `npm run demo` passed. Every documented curl example passed against a server on port 3104, and the static page returned HTTP 200.

@@ -2,7 +2,24 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DomainError } from '../domain/errors.js';
+import * as mockGateway from '../lib/mockPaymentGateway.js';
+import { createMemoryRepository } from '../repositories/memory.js';
+import { createBookingService } from '../services/bookingService.js';
+import { createEventService } from '../services/eventService.js';
 import { createRouter } from './router.js';
+import { addApiRoutes } from './routes.js';
+
+const domainStatuses = new Map([
+  ['VALIDATION', 400],
+  ['UNAUTHORIZED', 401],
+  ['PAYMENT_DECLINED', 402],
+  ['FORBIDDEN', 403],
+  ['NOT_FOUND', 404],
+  ['INVALID_STATE', 409],
+  ['INVALID_TRANSITION', 409],
+  ['SOLD_OUT', 409],
+]);
 
 const publicDirectory = fileURLToPath(new URL('../../public/', import.meta.url));
 const contentTypes = new Map([
@@ -55,36 +72,49 @@ async function serveStatic(method, pathname, response) {
   }
 }
 
-export function createApp() {
+export function createApp({ repository = createMemoryRepository(), gateway = mockGateway } = {}) {
   const router = createRouter();
-  router.add('GET', '/health', () => ({ status: 'ok' }));
+  router.add('GET', '/health', () => ({ status: 200, data: { status: 'ok' } }));
+  addApiRoutes(router, createEventService(repository), createBookingService(repository, gateway));
 
   return createServer(async (request, response) => {
     try {
-      const { pathname } = new URL(request.url, 'http://localhost');
+      const { pathname, searchParams } = new URL(request.url, 'http://localhost');
       const route = router.match(request.method, pathname);
       const isApi = pathname === '/api' || pathname.startsWith('/api/');
+      let body = {};
       if (isApi && request.headers['content-type']?.split(';')[0].trim().toLowerCase() === 'application/json') {
-        let body = '';
+        let text = '';
         for await (const chunk of request.setEncoding('utf8').iterator({ destroyOnReturn: false })) {
-          body += chunk;
-          if (body.length > 64 * 1024) {
+          text += chunk;
+          if (text.length > 64 * 1024) {
             response.setHeader('Connection', 'close');
             return sendError(response, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
           }
         }
         try {
-          JSON.parse(body);
+          body = JSON.parse(text);
         } catch {
           return sendError(response, 400, 'BAD_JSON', 'Request body must be valid JSON');
         }
+        if (route && (!body || typeof body !== 'object' || Array.isArray(body))) {
+          return sendError(response, 400, 'VALIDATION', 'Request body must be a JSON object');
+        }
+      } else if (isApi && route && (Number(request.headers['content-length']) > 0
+          || request.headers['transfer-encoding'])) {
+        return sendError(response, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Use application/json for request bodies');
       }
 
-      if (route) return sendJson(response, 200, route.handler(route.params));
+      if (route) {
+        const { status, data } = await route.handler({ request, params: route.params, query: searchParams, body });
+        return sendJson(response, status, data);
+      }
       if (!isApi && (request.method === 'GET' || request.method === 'HEAD')
           && await serveStatic(request.method, pathname, response)) return;
       sendError(response, 404, 'NOT_FOUND', 'Resource not found');
     } catch (error) {
+      const status = error instanceof DomainError && domainStatuses.get(error.code);
+      if (status) return sendError(response, status, error.code, error.message);
       if (error instanceof URIError || error.code === 'ERR_INVALID_URL') {
         return sendError(response, 400, 'BAD_REQUEST', 'Invalid request URL');
       }
