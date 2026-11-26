@@ -49,6 +49,11 @@ function eventCard(event) {
     ]),
     el('button', { type: 'submit', class: 'button' }, ['Save event']),
   ]);
+  const staff = el('form', { class: 'account-form' }, [
+    input('Staff account email', 'email', { type: 'email', maxlength: '254' }),
+    el('button', { type: 'submit', class: 'button' }, ['Assign staff']),
+    el('p', { role: 'status' }),
+  ]);
   const article = el('article', { class: 'panel account-card' }, [
     el('h3', {}, [event.title]),
     el('p', { class: 'muted' }, [`${event.venue} · ${event.city} · ${formatEventDate(event.startsAt)}`]),
@@ -58,6 +63,7 @@ function eventCard(event) {
     actions,
     el('details', {}, [el('summary', {}, ['Add a ticket tier']), add]),
     el('details', {}, [el('summary', {}, ['Edit event details']), edit]),
+    el('details', {}, [el('summary', {}, ['Assign check-in staff']), staff]),
     message,
   ]);
 
@@ -82,6 +88,22 @@ function eventCard(event) {
     return api.addTier(event.id, { name, priceCents: Math.round(Number(price) * 100), capacity: Number(capacity) });
   });
   handle(edit, 'submit', () => api.editEvent(event.id, eventFields(edit)));
+  staff.addEventListener('submit', async (interaction) => {
+    interaction.preventDefault();
+    const button = staff.querySelector('button');
+    const feedback = staff.querySelector('[role=status]');
+    button.disabled = true;
+    feedback.textContent = '';
+    try {
+      await api.assignStaff(event.id, staff.elements.email.value);
+      staff.reset();
+      feedback.textContent = 'Staff assigned to this event.';
+    } catch (failure) {
+      feedback.textContent = failure.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
   return article;
 }
 

@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { drawQr } from '../qr.js';
 import { mountNavigation, signInUrl } from '../navigation.js';
 import { el, formatCountdown, formatMoney, showMessage } from '../ui.js';
 
@@ -20,6 +21,43 @@ function row(booking) {
     controls, error,
   ]);
   if (booking.refundCents > 0) article.insertBefore(el('p', {}, [`Refunded ${formatMoney(booking.refundCents)}`]), controls);
+  if (booking.status === 'paid') {
+    const canvas = el('canvas', { class: 'ticket-qr', role: 'img', 'aria-label': 'Signed ticket QR code', hidden: '' });
+    const code = el('textarea', { readonly: '', rows: '3' });
+    const label = el('label', { hidden: '' }, ['Ticket code for manual check-in', code]);
+    const download = el('button', { class: 'text-button', type: 'button', hidden: '' }, ['Download ticket QR']);
+    const state = el('p', { role: 'status' });
+    const ticket = el('details', { class: 'ticket-code' }, [
+      el('summary', {}, ['Show ticket QR code']), state, canvas, download, label,
+    ]);
+    download.addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        el('a', { href: url, download: `ticket-${booking.reference}.png` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    });
+    let loaded = false;
+    ticket.addEventListener('toggle', async () => {
+      if (!ticket.open || loaded) return;
+      loaded = true;
+      state.textContent = 'Loading ticket…';
+      try {
+        const { token } = await api.ticket(booking.reference);
+        drawQr(canvas, token);
+        code.value = token;
+        canvas.hidden = false;
+        label.hidden = false;
+        download.hidden = false;
+        state.textContent = '';
+      } catch (failure) {
+        state.textContent = failure.message;
+        loaded = false;
+      }
+    });
+    article.append(ticket);
+  }
   if (booking.status === 'pending' || booking.status === 'paid') {
     const cancel = el('button', { class: 'text-button', type: 'button' }, ['Review cancellation']);
     const quote = el('div', { class: 'refund-confirmation', hidden: '' });

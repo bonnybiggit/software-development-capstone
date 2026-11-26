@@ -6,7 +6,7 @@ export function signInUrl() {
   return `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`;
 }
 
-const destinations = { attendee: '/tickets.html', organizer: '/organizer.html', staff: '/staff.html' };
+const destinations = { attendee: '/tickets.html', organizer: '/organizer.html', staff: '/checkin.html' };
 const labels = { attendee: 'My tickets', organizer: 'Organizer', staff: 'Staff' };
 export const roleDestination = (role) => destinations[role] ?? '/';
 

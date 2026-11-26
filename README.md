@@ -162,6 +162,7 @@ From the project root, initialize a local demo database and supply a signing sec
 
 ```powershell
 $env:AUTH_SECRET = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+$env:TICKET_SECRET = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 npm.cmd run seed
 npm.cmd start
 ```
@@ -171,6 +172,10 @@ Reuse the same `AUTH_SECRET` across restarts if you want existing sessions to re
 ## Build 8 reservations
 
 Use the Build 7 setup to seed and start the server. My Tickets shows refund quotes and waitlist offers. Group 38 chose a five-minute unpaid hold and a fifteen-minute waitlist offer. Override them with `BOOKING_HOLD_MS` and `WAITLIST_OFFER_MS`. See [Build 8](docs/build-8.md) for the refund policy and verification steps.
+
+## Build 9 check-in
+
+The startup commands above generate distinct signing keys for sessions and tickets. Use [My Tickets](http://localhost:3000/tickets.html) for paid-ticket QR codes and [Staff check-in](http://localhost:3000/checkin.html) for assigned events. See the [demo walkthrough](docs/build-9.md), [security checklist](docs/security-checklist.md), and [deployment guide](docs/deployment.md).
 
 ## Project layout
 

@@ -43,8 +43,17 @@ CREATE TABLE IF NOT EXISTS bookings (
   created_at TEXT NOT NULL,
   expires_at INTEGER,
   cancellation_reason TEXT CHECK (cancellation_reason IN ('expired', 'attendee')),
-  refund_cents INTEGER CHECK (refund_cents >= 0 AND refund_cents <= amount_cents)
+  refund_cents INTEGER CHECK (refund_cents >= 0 AND refund_cents <= amount_cents),
+  checked_in_at TEXT
 ) STRICT;
+
+CREATE TABLE IF NOT EXISTS staff_assignments (
+  event_id TEXT NOT NULL REFERENCES events(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  PRIMARY KEY (event_id, user_id)
+) STRICT;
+
+CREATE INDEX IF NOT EXISTS staff_assignments_user ON staff_assignments (user_id, event_id);
 
 CREATE TABLE IF NOT EXISTS waitlist (
   id INTEGER PRIMARY KEY,

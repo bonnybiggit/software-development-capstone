@@ -23,6 +23,28 @@ export function createSqliteRepository(db, {
     FROM ticket_tiers WHERE event_id = ? ORDER BY rowid
   `);
   const selectOwned = db.prepare('SELECT id FROM events WHERE organizer_id = ? ORDER BY starts_at, id');
+  const lookupStaff = db.prepare("SELECT id FROM users WHERE email = ? AND role = 'staff'");
+  const addAssignment = db.prepare('INSERT INTO staff_assignments (event_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING');
+  const staffEvents = db.prepare(`
+    SELECT e.id, e.title, e.venue FROM staff_assignments s JOIN events e ON e.id = s.event_id
+    WHERE s.user_id = ? ORDER BY e.starts_at, e.id
+  `);
+  const assignment = db.prepare('SELECT 1 FROM staff_assignments WHERE user_id = ? AND event_id = ?');
+  const scan = db.prepare(`
+    UPDATE bookings SET status = 'checked_in', checked_in_at = ?
+    WHERE reference = ? AND status = 'paid'
+      AND EXISTS (
+        SELECT 1 FROM ticket_tiers t JOIN staff_assignments s ON s.event_id = t.event_id
+        WHERE t.id = bookings.tier_id AND t.event_id = ? AND s.user_id = ?
+      )
+    RETURNING reference, status, checked_in_at AS checkedInAt
+  `);
+  const priorScan = db.prepare(`
+    SELECT b.status, b.checked_in_at AS checkedInAt
+    FROM bookings b JOIN ticket_tiers t ON t.id = b.tier_id
+    JOIN staff_assignments s ON s.event_id = t.event_id
+    WHERE b.reference = ? AND t.event_id = ? AND s.user_id = ?
+  `);
   const selectTier = db.prepare(`
     SELECT id, event_id AS eventId, name, price_cents AS priceCents, capacity, sold
     FROM ticket_tiers WHERE id = ?
@@ -168,6 +190,24 @@ export function createSqliteRepository(db, {
     },
     async getEvent(id) {
       return getEvent(id);
+    },
+    async assignStaff(eventId, email) {
+      const staff = lookupStaff.get(email);
+      if (!staff) throw new DomainError('NOT_FOUND', 'Staff account not found');
+      addAssignment.run(eventId, staff.id);
+      return { eventId, staffId: staff.id };
+    },
+    async listStaffEvents(userId) {
+      return staffEvents.all(userId);
+    },
+    async isStaffAssigned(userId, eventId) {
+      return Boolean(assignment.get(userId, eventId));
+    },
+    async checkIn(reference, eventId, userId, checkedInAt) {
+      return scan.get(checkedInAt, reference, eventId, userId);
+    },
+    async getEventScan(reference, eventId, userId) {
+      return priorScan.get(reference, eventId, userId);
     },
     async getEventDetails(id) {
       const event = getEvent(id);

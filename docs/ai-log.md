@@ -78,3 +78,10 @@ The requester reported personally verifying the Build 6 homepage, event images, 
 - **Verified:** All 90 tests passed, including six new lifecycle tests. A disposable database created with the Build 7 schema retained its event, tier, booking, and original millisecond creation time after upgrade. The Build 1 demo, documented REST walkthrough, and overselling regression passed. Headless Edge verified checkout timing, sold-out waitlist join, refund quote and confirmation, and offer countdown and acceptance on a mobile viewport.
 
 **Finalization:** Group 38 adopted the five- and fifteen-minute settings as project design decisions after the available instructor materials showed no numeric requirement. For the substitute debugging exercise, Codex reproduced the expired-offer listing defect at the exact deadline, observed the new assertion fail, corrected the query, and reran the test successfully. The official handout remained unavailable.
+
+## Build 9
+
+- **What was asked:** Complete the check-in, security, and CI milestone from Build 8, verify the whole flow and repository history, prepare deployment notes, and open a stacked PR without merging either build.
+- **What Codex produced:** Signed ticket codes and QR PNGs, organizer staff assignment, staff check-in with an atomic SQLite update, HTTP security headers and throttling, Node 22 CI, tests, security notes, and deployment instructions.
+- **Demo review story:** The first browser pass could paste and validate a code, but Edge did not expose its native QR detector. Codex added a local reader for the app's downloaded ticket PNG and reran the flow by uploading the generated image, then pasting the same code to check duplicate rejection. The available instructor branch did not include the referenced encoder. Automatic review blocked a proposed third-party download, so the implementation uses original local code.
+- **Verified:** The local suite covers invalid and repeated scans, role and event assignment, concurrent admission, QR PNG decoding, and rate limits. Earlier booking, expiry, refund, and waitlist checks remain.
