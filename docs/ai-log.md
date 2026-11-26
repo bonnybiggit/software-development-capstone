@@ -18,3 +18,15 @@ The terminal demo sold all three seats, rejected Bayo's request for two when one
 Each run performed 500 lookups. Array.find scans entries in order, so a lookup takes O(n) in the worst case. Map.get uses the reference as a key and takes expected O(1) time per lookup. Doubling the dataset roughly doubled the measured scan time, while the Map timing stayed below 1 ms. Exact timings vary by run.
 
 Run the comparison with `npm run benchmark` and `npm run benchmark -- 200000`.
+
+## Build 2
+
+| What was asked | What Codex produced | Review findings and changes |
+| --- | --- | --- |
+| Read the course materials and propose a plan before editing. Then draft the stories and acceptance criteria only. | A staged plan, `docs/build-2.md`, and a link from the backlog. | The instructor's date story mentions title order within a day, while the coding prompt says earliest first and breaks ties by title and ID. The full start-time interpretation and the three S04 criteria were recorded for group review. |
+| Add publishing, unpublishing, and event summaries with focused tests. | Public listings hide drafts and report the cheapest tier and seats remaining. Five tests and the Build 1 demo passed. | The sandbox blocked the default test runner's child process. The tests passed in a single process with `--test-isolation=none` and again with the default runner outside the sandbox. |
+| Implement a stable merge sort and test it before adding search. | A split-and-merge implementation that takes the left item on ties and returns a new array. The suite reached 13 passing tests. | Codex checked stability across halves, input preservation, and custom comparators. Source inspection found no built-in sort call. |
+| Add filtering and sorting with the custom merge sort, and use the provisional full start-time rule. | Text, city, date, price, and availability filters, three sort options, and 11 search tests. The suite reached 24 passing tests. | Date bounds include the full UTC upper day. Tests reject impossible calendar dates and verify that offsets representing the same instant tie. |
+| Finish the remaining criteria, wire up `npm test`, verify the suite and demo, and open a pull request. | Added five inventory tests, extended public-search coverage, and configured `npm test` to run `node --test`. | Codex found that event creation could roll February 30 into March. Added a calendar check and a regression assertion. `npm test` passed 29 tests with zero failures. `npm run demo` passed the capacity, reference lookup, cancellation, and waitlist checks. |
+
+Group approval of the S04 draft criteria and date-sort interpretation is still pending.
