@@ -71,6 +71,8 @@ Each Build is one weekly session, and each one ends with something you can run a
 - A test proves it, and fails if the fix is removed.
 - Data survives a server restart.
 
+See [Build 5](build-5.md) for the S08 acceptance criteria and verification commands.
+
 ## Build 6: Frontend on mock data
 
 **You deliver:** a website to browse, filter and sort events, view an event, choose tickets, check out with a countdown, and pay with a mock card. It runs on fake data for now.

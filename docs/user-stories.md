@@ -55,6 +55,8 @@ The [Build 4 API criteria](build-4.md) cover S02 through S07 and pending-booking
 
 ### S08: Last ticket (finished in Build 5)
 
+See the [Build 5 acceptance criteria](build-5.md) for the SQLite race and restart checks.
+
 - **Given** exactly 1 seat left
   **When** 50 attendees try to book it at the same moment
   **Then** exactly 1 booking succeeds, 49 get `SOLD_OUT`, and seats sold never exceeds capacity.

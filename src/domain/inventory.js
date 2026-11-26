@@ -47,7 +47,7 @@ function getEvent(store, eventId) {
   return event;
 }
 
-export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
+export function makeEvent({ title, city, venue = '', startsAt, organizerId }) {
   const input = requireText(startsAt, 'startsAt');
   const date = new Date(input);
   if (Number.isNaN(date.getTime())) {
@@ -58,7 +58,7 @@ export function createEvent(store, { title, city, venue = '', startsAt, organize
   if (isoDay && new Date(isoDay).toISOString().slice(0, 10) !== isoDay) {
     throw new DomainError('VALIDATION', 'startsAt must be a valid date');
   }
-  const event = {
+  return {
     id: newId(),
     organizerId: requireText(organizerId, 'Organizer ID'),
     title: requireText(title, 'Title'),
@@ -68,14 +68,16 @@ export function createEvent(store, { title, city, venue = '', startsAt, organize
     status: 'draft',
     tierIds: [],
   };
+}
+
+export function createEvent(store, input) {
+  const event = makeEvent(input);
   store.events.set(event.id, event);
   return event;
 }
 
-export function addTier(store, eventId, { name, priceCents, capacity }) {
-  const event = getEvent(store, eventId);
-
-  const tier = {
+export function makeTier(eventId, { name, priceCents, capacity }) {
+  return {
     id: newId(),
     eventId,
     name: requireText(name, 'Tier name'),
@@ -84,17 +86,26 @@ export function addTier(store, eventId, { name, priceCents, capacity }) {
     capacity: requireWholeNumber(capacity, 'capacity', 1),
     sold: 0,
   };
+}
+
+export function addTier(store, eventId, input) {
+  const event = getEvent(store, eventId);
+  const tier = makeTier(eventId, input);
   store.tiers.set(tier.id, tier);
   store.waitlists.set(tier.id, new Queue());
   event.tierIds.push(tier.id);
   return tier;
 }
 
-export function publishEvent(store, eventId) {
-  const event = getEvent(store, eventId);
+export function assertPublishable(event) {
   if (event.tierIds.length === 0) {
     throw new DomainError('INVALID_STATE', 'Add at least one ticket tier before publishing');
   }
+}
+
+export function publishEvent(store, eventId) {
+  const event = getEvent(store, eventId);
+  assertPublishable(event);
   event.status = 'published';
   return event;
 }
@@ -128,39 +139,49 @@ export function seatsLeft(tier) {
   return tier.capacity - tier.sold;
 }
 
-export function bookTickets(store, tierId, userId, quantity) {
-  const tier = getTier(store, tierId);
+export function validateBookingInput(userId, quantity) {
   const attendeeId = requireText(userId, 'Attendee ID');
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_TICKETS_PER_BOOKING) {
     throw new DomainError('VALIDATION', `quantity must be between 1 and ${MAX_TICKETS_PER_BOOKING}`);
   }
+  return attendeeId;
+}
 
-  const left = seatsLeft(tier);
-  if (left < quantity) {
-    const message = left === 0 ? `${tier.name} is sold out` : `Only ${left} ticket(s) left in ${tier.name}`;
-    throw new DomainError('SOLD_OUT', message, { seatsLeft: left });
-  }
-
+export function makeBooking(tier, attendeeId, quantity, referenceExists) {
   const amountCents = requireWholeNumber(tier.priceCents * quantity, 'amountCents', 0);
 
   let reference;
   do {
     reference = referenceCode();
-  } while (store.bookingsByReference.has(reference));
+  } while (referenceExists(reference));
 
-  const booking = {
+  return {
     id: newId(),
     reference,
     userId: attendeeId,
-    tierId,
+    tierId: tier.id,
     quantity,
     amountCents,
     status: 'pending',
     createdAt: new Date().toISOString(),
   };
+}
+
+export function soldOutError(tier) {
+  const left = seatsLeft(tier);
+  const message = left === 0 ? `${tier.name} is sold out` : `Only ${left} ticket(s) left in ${tier.name}`;
+  return new DomainError('SOLD_OUT', message, { seatsLeft: left });
+}
+
+export function bookTickets(store, tierId, userId, quantity) {
+  const tier = getTier(store, tierId);
+  const attendeeId = validateBookingInput(userId, quantity);
+  if (seatsLeft(tier) < quantity) throw soldOutError(tier);
+
+  const booking = makeBooking(tier, attendeeId, quantity, (reference) => store.bookingsByReference.has(reference));
   tier.sold += quantity;
   store.bookings.set(booking.id, booking);
-  store.bookingsByReference.set(reference, booking);
+  store.bookingsByReference.set(booking.reference, booking);
   return booking;
 }
 
