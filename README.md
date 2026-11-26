@@ -144,6 +144,10 @@ Follow the "Done when" list for Build 1 in [docs/milestones.md](docs/milestones.
 
 From the project root, run `npm.cmd start` in PowerShell and open [http://localhost:3000/](http://localhost:3000/). See [Build 3](docs/build-3.md) for the acceptance criteria and [architecture](docs/architecture.md) for the diagrams.
 
+## Build 4 API
+
+Run `npm.cmd start` and follow the [PowerShell curl examples](docs/api-examples.md) to create, publish, search, book, pay, and cancel. See the [Build 4 acceptance criteria](docs/build-4.md) and run `npm.cmd test` to verify the API and earlier builds.
+
 ## Project layout
 
 ```

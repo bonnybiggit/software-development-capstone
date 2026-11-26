@@ -39,7 +39,7 @@ test('GET / serves the static HTML and HEAD sends no body', async () => {
 });
 
 test('unknown API and non-public files return a JSON 404', async () => {
-  for (const path of ['/api', '/api/events', '/package.json']) {
+  for (const path of ['/api', '/api/unknown', '/package.json']) {
     const response = await fetch(url + path);
     assert.equal(response.status, 404);
     assert.deepEqual(await response.json(), {
