@@ -1,5 +1,6 @@
 import { port, timing } from './config.js';
 import { openDatabase } from './db/connection.js';
+import { seedDemoData } from './db/demoSeed.js';
 import { createApp } from './http/app.js';
 import { startMaintenance } from './jobs/maintenance.js';
 import { createTicketCodec } from './lib/ticketToken.js';
@@ -14,6 +15,10 @@ if (process.env.AUTH_SECRET === process.env.TICKET_SECRET) {
 const ticketCodec = createTicketCodec(process.env.TICKET_SECRET);
 const db = openDatabase();
 const auth = createAuthService(createAuthRepository(db), { secret: process.env.AUTH_SECRET });
+if (process.env.DEMO_SEED === 'true') {
+  const created = await seedDemoData(db);
+  console.log(`Demo initialization complete (${created} new events).`);
+}
 const repository = createSqliteRepository(db, timing);
 const server = createApp({ repository, auth, ticketCodec });
 const stopMaintenance = startMaintenance(createSeatService(repository));
