@@ -13,6 +13,6 @@ Staff can sign in and view their workspace. QR scanning belongs to Build 9. Live
 
 ## Demo accounts
 
-Run `npm.cmd run seed` against a local demo database. The three accounts are `attendee@group38.example`, `organizer@group38.example`, and `staff@group38.example`. Their shared **demo-only** password is `Group38-Demo-2026!`. The seed script is explicitly invoked and the server never provisions demo accounts at startup.
+Register an attendee through Sign in. To provision a demo organizer or staff member, set the corresponding private password variable and run `npm.cmd run seed` against a local demo database. The hosted opt-in and exact variables are in the [deployment guide](deployment.md#existing-render-free-demo).
 
 Go to [Sign in](http://localhost:3000/login.html), [My Tickets](http://localhost:3000/tickets.html), [Organizer dashboard](http://localhost:3000/organizer.html), or [Staff workspace](http://localhost:3000/staff.html). The [REST examples](api-examples.md) exercise the same live API.

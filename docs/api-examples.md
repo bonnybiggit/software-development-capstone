@@ -1,16 +1,15 @@
 # REST API examples
 
-Start the server using the [Build 7 setup](../README.md#build-7-connected-app), then run the commands below in a second PowerShell window. These examples use the seeded local demo accounts.
+Start the server using the [local setup](../README.md#build-7-connected-app), with `DEMO_ORGANIZER_PASSWORD` set before running the seed command. In a second PowerShell window, set that same private variable and run the commands below.
 
 ```powershell
 $base = 'http://localhost:3000'
-$demoPassword = 'Group38-Demo-2026!'
 curl.exe --fail-with-body -sS "$base/health"
 
-$organizer = @{ email = 'organizer@group38.example'; password = $demoPassword } | ConvertTo-Json -Compress |
+$organizer = @{ email = 'organizer@group38.example'; password = $env:DEMO_ORGANIZER_PASSWORD } | ConvertTo-Json -Compress |
   curl.exe --fail-with-body -sS --json '@-' "$base/api/auth/login" | ConvertFrom-Json
-$buyer = @{ email = 'attendee@group38.example'; password = $demoPassword } | ConvertTo-Json -Compress |
-  curl.exe --fail-with-body -sS --json '@-' "$base/api/auth/login" | ConvertFrom-Json
+$buyer = @{ email = "example-$([guid]::NewGuid().ToString('N'))@example.test"; password = [guid]::NewGuid().ToString('N') } | ConvertTo-Json -Compress |
+  curl.exe --fail-with-body -sS --json '@-' "$base/api/auth/signup" | ConvertFrom-Json
 $orgHeader = "Authorization: Bearer $($organizer.token)"
 $buyerHeader = "Authorization: Bearer $($buyer.token)"
 curl.exe --fail-with-body -sS -H $buyerHeader "$base/api/auth/me"

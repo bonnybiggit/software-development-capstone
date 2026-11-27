@@ -29,3 +29,9 @@ Keep the two secrets stable across restarts. Back up the SQLite database using a
 **Free-tier limits.** Free Web Services cannot attach a persistent disk. They spin down after 15 idle minutes, can take about a minute to wake, and lose local SQLite data at spin-down, restart, or redeploy. Render allocates 750 free instance hours per workspace per calendar month. A free preview is disposable with this SQLite app. [Render free-tier limits](https://render.com/docs/free)
 
 When deployment is authorized, verify HTTPS, restart persistence, and the organizer-to-attendee-to-staff flow. Confirm rate limiting at the ingress if the proxy presents a shared socket IP to the app.
+
+## Existing Render Free demo
+
+Set `DEMO_SEED=true` under **Environment** and use `npm start` as the start command. Startup restores the six sample events in the same database the API uses. Keep the current `DB_PATH`; if unset, it defaults to `data/ticketing.db`. Initialize on startup because a build-time seed cannot preserve data across Free service restarts.
+
+For organizer and staff access, set `DEMO_ORGANIZER_PASSWORD` and `DEMO_STAFF_PASSWORD` to different password-manager-generated secrets of at least 16 characters. Their respective emails are `organizer@group38.example` and `staff@group38.example`. Leave either variable unset to skip provisioning that account. Known legacy privileged credentials are retired when demo initialization runs. Register a separate attendee to verify My Tickets. Saving environment changes and redeploying can discard the current Free SQLite file, including registered accounts, regardless of how the seed behaves. Use persistent hosting if that data must survive.
