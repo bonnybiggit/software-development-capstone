@@ -60,6 +60,17 @@ export async function seedDemoData(db, { env = process.env, now = Date.now() } =
 
   db.exec('BEGIN IMMEDIATE');
   try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS demo_event_keys (
+        fixture_id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL UNIQUE REFERENCES events(id)
+      ) STRICT
+    `);
+    const mappedEvent = db.prepare(`
+      SELECT e.id, e.starts_at AS startsAt FROM demo_event_keys d JOIN events e ON e.id = d.event_id
+      WHERE d.fixture_id = ?
+    `);
+    const mapEvent = db.prepare('INSERT INTO demo_event_keys (fixture_id, event_id) VALUES (?, ?)');
     placeholder.run(organizerId);
     for (const { id, email, role, existing, hash } of updates) {
       const current = byId.get(id);
@@ -73,7 +84,8 @@ export async function seedDemoData(db, { env = process.env, now = Date.now() } =
       revoke.run(id);
     }
     for (const sample of mockEvents) {
-      const existing = findEvent.get(organizerId, sample.title);
+      const mapped = mappedEvent.get(sample.id);
+      const existing = mapped ?? findEvent.get(organizerId, sample.title);
       const original = Date.parse(sample.startsAt);
       const startsAt = original > now ? sample.startsAt : new Date(anchor + original - firstDate).toISOString();
       const event = existing ?? makeEvent({ ...sample, startsAt, organizerId });
@@ -83,6 +95,7 @@ export async function seedDemoData(db, { env = process.env, now = Date.now() } =
       } else if (Date.parse(existing.startsAt) <= now) {
         reschedule.run(startsAt, event.id, fixtureBuyer);
       }
+      if (!mapped) mapEvent.run(sample.id, event.id);
       for (const input of sample.tiers) {
         if (findTier.get(event.id, input.name)) continue;
         const tier = makeTier(event.id, { ...input, capacity: input.seatsLeft || 2 });

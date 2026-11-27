@@ -19,8 +19,10 @@ test('demo initialization creates six future events once and preserves registere
   const detail = await repository.getEventDetails(event.id);
   const tier = detail.tiers.find(({ seatsLeft }) => seatsLeft > 0);
   const booking = await repository.book(tier.id, 'real-user', 1, () => {});
+  db.prepare('UPDATE events SET title = ? WHERE id = ?').run('Organizer renamed event', event.id);
   assert.equal(await seedDemoData(db, { env: {}, now: now + 90 * 86_400_000 }), 0);
   assert.equal((await repository.getEvent(event.id)).startsAt, event.startsAt);
+  assert.equal((await repository.getEvent(event.id)).title, 'Organizer renamed event');
   assert.equal((await repository.getBooking(booking.reference)).userId, 'real-user');
   assert.equal((await repository.listEvents()).length, 6);
   assert.equal(db.prepare('SELECT count(*) AS total FROM users WHERE role IN (?, ?)').get('organizer', 'staff').total, 0);
